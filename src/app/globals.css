@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+:root {
+  --revco-metallic: #a5a5a5;
+  --revco-metallic-light: #d2d2d5;
+  --revco-metallic-mid: #8e8e93;
+  --revco-graphite: #242424;
+  --revco-graphite-elevated: #2e2e31;
+  --revco-graphite-deep: #18181a;
+  --revco-black: #0a0a0a;
+  --revco-white: #ffffff;
+  --revco-red: #d7192d;
+  --font-space-grotesk: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-inter: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-jetbrains-mono: "JetBrains Mono", Consolas, monospace;
+}
+
+@theme inline {
+  --color-revco-metallic: #a5a5a5;
+  --color-revco-graphite: #242424;
+  --color-revco-black: #0a0a0a;
+  --color-revco-white: #ffffff;
+  --color-revco-red: #d7192d;
+  --font-display: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), monospace;
+}
+
+html {
+  background-color: #18181a;
+  color: #ffffff;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
+body {
+  background-color: #18181a;
+  color: #ffffff;
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* Signature REVCO Business Card Metallic Grey Surface (#A5A5A5 dominant + soft white edges) */
+.revco-card-metal {
+  background-color: #c8c8cc;
+  background-image:
+    radial-gradient(ellipse 52% 62% at 24% 52%, rgba(112, 112, 116, 0.56) 0%, rgba(165, 165, 165, 0) 72%),
+    radial-gradient(ellipse 46% 56% at 74% 48%, rgba(124, 124, 128, 0.46) 0%, rgba(165, 165, 165, 0) 70%),
+    linear-gradient(180deg, #e2e2e5 0%, #b4b4b8 50%, #d8d8dc 100%);
+}
+
+/* Brushed Architectural Metallic Grey Panel */
+.revco-metallic-band {
+  background-color: #9e9ea3;
+  background-image:
+    radial-gradient(ellipse 60% 55% at 20% 25%, rgba(255, 255, 255, 0.34) 0%, rgba(165, 165, 165, 0) 68%),
+    radial-gradient(ellipse 55% 60% at 82% 75%, rgba(36, 36, 36, 0.28) 0%, rgba(165, 165, 165, 0) 72%),
+    linear-gradient(135deg, #b8b8bc 0%, #9b9ba0 48%, #aeaeb3 100%);
+}
+
+/* Deep Graphite Architectural Surface (#242424 + metallic silver ambient mist) */
+.revco-graphite-surface {
+  background-color: #242424;
+  background-image:
+    radial-gradient(ellipse 56% 50% at 74% 30%, rgba(165, 165, 165, 0.22) 0%, rgba(36, 36, 36, 0) 70%),
+    radial-gradient(ellipse 45% 55% at 18% 78%, rgba(165, 165, 165, 0.12) 0%, rgba(36, 36, 36, 0) 72%),
+    linear-gradient(180deg, #1f1f22 0%, #242424 55%, #1a1a1d 100%);
+}
+
+/* Studio Hero Metallic Graphite Backdrop */
+.revco-studio-backdrop {
+  background-color: #1c1c1f;
+  background-image:
+    radial-gradient(ellipse 64% 58% at 72% 46%, rgba(165, 165, 165, 0.26) 0%, rgba(36, 36, 36, 0.12) 48%, rgba(10, 10, 10, 0) 78%),
+    linear-gradient(90deg, #161618 0%, #242424 44%, #2c2c30 100%);
+}
+
+/* Luxury scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #18181a;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #68686d;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #d7192d;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
