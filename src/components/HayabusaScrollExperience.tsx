@@ -164,9 +164,9 @@ export function HayabusaScrollExperience() {
         scrollTrigger: {
           trigger: container,
           start: "top top",
-          end: `+=${(totalScenes - 1) * 105}%`,
+          end: `+=${(totalScenes - 1) * 72}%`,
           pin: stage,
-          scrub: 1.3,
+          scrub: 0.7,
           anticipatePin: 1,
           invalidateOnRefresh: true,
           onUpdate: (self) => {
@@ -237,7 +237,7 @@ export function HayabusaScrollExperience() {
     if (!target) return;
     const lenis = (window as unknown as { __revcoLenis?: Lenis }).__revcoLenis;
     if (lenis) {
-      lenis.scrollTo(target, { duration: 1.5 });
+      lenis.scrollTo(target, { duration: 1.05 });
     } else {
       target.scrollIntoView({ behavior: "smooth" });
     }
@@ -373,6 +373,15 @@ export function HayabusaScrollExperience() {
                 ref={(el) => {
                   textRefs.current[idx] = el;
                 }}
+                style={
+                  idx === 0
+                    ? { opacity: 1, pointerEvents: "auto" }
+                    : {
+                        opacity: 0,
+                        pointerEvents: "none",
+                        transform: "translate3d(0, 28px, 0)",
+                      }
+                }
                 className="absolute inset-0 flex flex-col justify-center will-change-transform"
               >
                 {scene.isHero ? (

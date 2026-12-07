@@ -39,19 +39,14 @@ export function createRevcoStudioEnvironment(renderer: THREE.WebGLRenderer): THR
     envScene.add(mesh);
   };
 
-  // Primary overhead architectural studio light strip (creates authentic fairing specular streak)
-  addSoftbox(13.0, 1.5, 0xffffff, 5.4, [0, 7.6, 0.5]);
-  // Secondary overhead metallic silver ceiling strip
-  addSoftbox(10.5, 1.1, 0xe0e0e4, 3.0, [0, 7.3, -3.4]);
-  // Broad metallic silver (#A5A5A5) side bounce softboxes
-  addSoftbox(8.5, 4.6, 0xc2c2c8, 2.5, [8.6, 2.8, 2.2]);
-  addSoftbox(7.5, 4.2, 0xa8a8ae, 2.0, [-8.4, 2.6, 1.8]);
-  // Crisp front reflector illuminating headlight & aerodynamic nose
-  addSoftbox(6.0, 2.0, 0xffffff, 2.7, [1.8, 2.5, 8.6]);
-  // Rear rim softbox highlighting dual chrome exhausts & tail cowl
-  addSoftbox(6.5, 2.2, 0xd8d8dc, 2.8, [-1.4, 3.1, -8.5]);
-  // Subtle REVCO Racing Red (#D7192D) low-angle rim reflection strip
-  addSoftbox(4.4, 0.38, 0xd7192d, 1.9, [5.8, 0.52, -5.8]);
+  // Restrained studio softbox panels so reflections stay realistic and never blow out or glow
+  addSoftbox(12.5, 1.35, 0xffffff, 2.75, [0, 7.6, 0.5]);
+  addSoftbox(10.0, 1.0, 0xd4d6dc, 1.55, [0, 7.3, -3.4]);
+  addSoftbox(8.0, 4.4, 0xb0b2b8, 1.35, [8.6, 2.8, 2.2]);
+  addSoftbox(7.0, 4.0, 0x989aa0, 1.1, [-8.4, 2.6, 1.8]);
+  addSoftbox(5.5, 1.8, 0xe8eaef, 1.35, [1.8, 2.5, 8.6]);
+  addSoftbox(6.0, 2.0, 0xc8cad0, 1.45, [-1.4, 3.1, -8.5]);
+  addSoftbox(4.2, 0.35, 0xd7192d, 1.25, [5.8, 0.52, -5.8]);
 
   const rt = pmremGenerator.fromScene(envScene, 0.032);
   pmremGenerator.dispose();
@@ -84,9 +79,8 @@ export function createStudioFloor(): THREE.Group {
   shadowPlane.receiveShadow = true;
   floorGroup.add(shadowPlane);
 
-  // Brushed metallic graphite showroom plinth sized proportionally around the 2.42m Hayabusa
-  // so the complete circular stage fits cleanly within the hero viewport with generous breathing space
-  const plinthGeo = new THREE.CylinderGeometry(1.5, 1.58, 0.065, 96);
+  // Upper brushed metallic graphite platform deck
+  const plinthGeo = new THREE.CylinderGeometry(1.49, 1.52, 0.04, 96);
   const plinthMat = new THREE.MeshStandardMaterial({
     color: 0x2c2c30,
     roughness: 0.34,
@@ -94,35 +88,100 @@ export function createStudioFloor(): THREE.Group {
     envMapIntensity: 0.95,
   });
   const plinth = new THREE.Mesh(plinthGeo, plinthMat);
-  plinth.position.y = -0.0325;
+  plinth.position.y = -0.02;
   plinth.receiveShadow = true;
   floorGroup.add(plinth);
 
-  // Outer machined metallic silver trim ring (#A5A5A5)
-  const outerRingGeo = new THREE.RingGeometry(1.485, 1.515, 96);
-  const outerRingMat = new THREE.MeshStandardMaterial({
+  // Subtle machined metallic silver inner hairline ring (#A5A5A5)
+  const innerSilverRingGeo = new THREE.RingGeometry(1.445, 1.468, 96);
+  const innerSilverRingMat = new THREE.MeshStandardMaterial({
     color: 0xa5a5a5,
     roughness: 0.26,
     metalness: 0.88,
     side: THREE.DoubleSide,
   });
-  const outerRing = new THREE.Mesh(outerRingGeo, outerRingMat);
-  outerRing.rotation.x = -Math.PI / 2;
-  outerRing.position.y = 0.0025;
-  floorGroup.add(outerRing);
+  const innerSilverRing = new THREE.Mesh(innerSilverRingGeo, innerSilverRingMat);
+  innerSilverRing.rotation.x = -Math.PI / 2;
+  innerSilverRing.position.y = 0.0025;
+  floorGroup.add(innerSilverRing);
 
-  // Subtle dark graphite base plinth rim shadow step
-  const baseRingGeo = new THREE.RingGeometry(1.58, 1.72, 96);
-  const baseRingMat = new THREE.MeshBasicMaterial({
-    color: 0x0a0a0c,
-    transparent: true,
-    opacity: 0.55,
-    side: THREE.DoubleSide,
+  // Lower stepped dark graphite riser tier
+  const lowerStepGeo = new THREE.CylinderGeometry(1.63, 1.68, 0.036, 96);
+  const lowerStepMat = new THREE.MeshStandardMaterial({
+    color: 0x1a1a1d,
+    roughness: 0.42,
+    metalness: 0.52,
+    envMapIntensity: 0.65,
   });
-  const baseRing = new THREE.Mesh(baseRingGeo, baseRingMat);
-  baseRing.rotation.x = -Math.PI / 2;
-  baseRing.position.y = -0.064;
-  floorGroup.add(baseRing);
+  const lowerStep = new THREE.Mesh(lowerStepGeo, lowerStepMat);
+  lowerStep.position.y = -0.056;
+  lowerStep.receiveShadow = true;
+  floorGroup.add(lowerStep);
+
+  // Dual Concentric Racing Red (#D7192D) Illuminated Platform Rims
+  // toneMapped: false preserves exact #D7192D hue without ACES Filmic lightening/pink shift
+  const redRimMat = new THREE.MeshStandardMaterial({
+    color: 0xd7192d,
+    emissive: 0xd7192d,
+    emissiveIntensity: 0.92,
+    roughness: 0.28,
+    metalness: 0.1,
+    toneMapped: false,
+  });
+
+  // Upper stepped red rim
+  const upperRedRimGeo = new THREE.TorusGeometry(1.52, 0.017, 16, 128);
+  const upperRedRim = new THREE.Mesh(upperRedRimGeo, redRimMat);
+  upperRedRim.rotation.x = Math.PI / 2;
+  upperRedRim.position.y = -0.018;
+  floorGroup.add(upperRedRim);
+
+  // Lower stepped red rim
+  const lowerRedRimGeo = new THREE.TorusGeometry(1.675, 0.019, 16, 128);
+  const lowerRedRim = new THREE.Mesh(lowerRedRimGeo, redRimMat);
+  lowerRedRim.rotation.x = Math.PI / 2;
+  lowerRedRim.position.y = -0.058;
+  floorGroup.add(lowerRedRim);
+
+  // Soft radial exact #D7192D reflection glow onto dark graphite floor (NormalBlending + toneMapped:false avoids pink shift)
+  const redFloorGlowGeo = new THREE.RingGeometry(1.48, 2.55, 96);
+  const redFloorGlowMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uColor: { value: new THREE.Color(0xd7192d) },
+      uInner: { value: 1.5 },
+      uOuter: { value: 2.55 },
+    },
+    vertexShader: `
+      varying vec3 vLocalPos;
+      void main() {
+        vLocalPos = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      uniform float uInner;
+      uniform float uOuter;
+      varying vec3 vLocalPos;
+      void main() {
+        float r = length(vLocalPos.xy);
+        float t = clamp((r - uInner) / (uOuter - uInner), 0.0, 1.0);
+        float glow = pow(1.0 - t, 2.5) * smoothstep(0.0, 0.07, t);
+        float alpha = glow * 0.44;
+        if (alpha < 0.003) discard;
+        gl_FragColor = vec4(uColor, alpha);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+    side: THREE.DoubleSide,
+    blending: THREE.NormalBlending,
+  });
+  const redFloorGlow = new THREE.Mesh(redFloorGlowGeo, redFloorGlowMat);
+  redFloorGlow.rotation.x = -Math.PI / 2;
+  redFloorGlow.position.y = -0.072;
+  floorGroup.add(redFloorGlow);
 
   // Surrounding graphite architectural studio floor
   const studioPlaneGeo = new THREE.CircleGeometry(12, 64);
@@ -134,7 +193,7 @@ export function createStudioFloor(): THREE.Group {
   });
   const studioPlane = new THREE.Mesh(studioPlaneGeo, studioPlaneMat);
   studioPlane.rotation.x = -Math.PI / 2;
-  studioPlane.position.y = -0.066;
+  studioPlane.position.y = -0.075;
   studioPlane.receiveShadow = true;
   floorGroup.add(studioPlane);
 
@@ -271,39 +330,40 @@ export function normalizeMotorcycleModel(
       const mat = srcMat.clone();
 
       if (nameLower.includes("exhaust") || nameLower.includes("crome")) {
-        // Dual brushed chrome / metallic silver exhaust canisters
-        mat.color = new THREE.Color(0xdcdce0);
-        mat.metalness = 0.92;
-        mat.roughness = 0.18;
-        mat.envMapIntensity = 2.15;
+        // Brushed chrome / metallic silver exhaust canisters (controlled realistic sheen)
+        mat.color = new THREE.Color(0xcfcfd4);
+        mat.metalness = 0.84;
+        mat.roughness = 0.25;
+        mat.envMapIntensity = 1.25;
       } else if (nameLower.includes("tyre") || nameLower.includes("tire")) {
         // Realistic matte dark rubber tyres (preserving sidewall & tread texture)
         mat.metalness = 0.04;
-        mat.roughness = 0.78;
-        mat.envMapIntensity = 0.75;
+        mat.roughness = 0.82;
+        mat.envMapIntensity = 0.55;
       } else if (nameLower.includes("licenseplate")) {
         // Deep matte obsidian bracket
         mat.color = new THREE.Color(0x141416);
-        mat.metalness = 0.25;
-        mat.roughness = 0.5;
+        mat.metalness = 0.22;
+        mat.roughness = 0.55;
       } else if (nameLower.includes("mate_plastic")) {
         // Satin deep graphite inner trim, mirrors & seat
-        mat.metalness = 0.15;
-        mat.roughness = 0.54;
-        mat.envMapIntensity = 1.15;
+        mat.metalness = 0.12;
+        mat.roughness = 0.58;
+        mat.envMapIntensity = 0.8;
       } else if (nameLower.includes("rims") || nameLower.includes("details")) {
         // Machined metallic silver / steel rims, drilled brake discs, chain & mechanical details
-        mat.metalness = 0.78;
-        mat.roughness = 0.26;
-        mat.envMapIntensity = 1.85;
+        mat.metalness = 0.68;
+        mat.roughness = 0.32;
+        mat.envMapIntensity = 1.15;
       } else {
-        // Primary painted Hayabusa fairing & tank bodywork (preserves silver/black/red Kanji texture)
-        mat.metalness = 0.44;
-        mat.roughness = 0.22;
-        mat.envMapIntensity = 1.9;
+        // Primary painted Hayabusa fairing & tank bodywork (preserves authentic silver/black/red
+        // textures with natural diffuse response and controlled highlights — zero glow/blowout)
+        mat.metalness = 0.34;
+        mat.roughness = 0.31;
+        mat.envMapIntensity = 1.05;
         if (mat instanceof THREE.MeshPhysicalMaterial) {
-          mat.clearcoat = 1.0;
-          mat.clearcoatRoughness = 0.08;
+          mat.clearcoat = 0.55;
+          mat.clearcoatRoughness = 0.18;
         }
       }
 

@@ -61,7 +61,7 @@ export function Navbar({ darkHero = true }: { darkHero?: boolean }) {
 
           {/* Minimal Luxury Metallic Grey & White Navigation */}
           <nav className="hidden items-center gap-10 lg:flex" aria-label="Main navigation">
-            {NAV_LINKS.map((item) => {
+            {NAV_LINKS.filter((item) => item.href !== "/contact").map((item) => {
               const active =
                 item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
               return (
@@ -83,15 +83,23 @@ export function Navbar({ darkHero = true }: { darkHero?: boolean }) {
             })}
           </nav>
 
-          {/* Subtle Concierge Phone */}
+          {/* Contact CTA Button */}
           <div className="hidden items-center lg:flex">
-            <a
-              href={`tel:${REVCO_BRAND.primaryTel}`}
-              className="inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.18em] text-[#A5A5A5] transition-colors hover:text-white"
+            <Link
+              href="/contact"
+              className={`inline-flex items-center gap-2.5 border px-6 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] transition-colors duration-300 ${
+                pathname.startsWith("/contact")
+                  ? "border-[#D7192D] bg-[#D7192D] text-white"
+                  : "border-[#A5A5A5]/50 bg-[#242424]/70 text-white hover:border-[#D7192D] hover:bg-[#D7192D]"
+              }`}
             >
-              <span className="h-1.5 w-1.5 bg-[#D7192D]" />
-              <span>{REVCO_BRAND.primaryPhone}</span>
-            </a>
+              <span
+                className={`h-1.5 w-1.5 ${
+                  pathname.startsWith("/contact") ? "bg-white" : "bg-[#D7192D]"
+                }`}
+              />
+              <span>Contact</span>
+            </Link>
           </div>
 
           {/* Mobile Menu Trigger */}

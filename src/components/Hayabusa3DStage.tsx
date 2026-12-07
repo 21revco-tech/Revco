@@ -19,6 +19,7 @@ import {
   sampleScrollKeyframe,
   sphericalToCartesian,
 } from "@/lib/hayabusa-camera";
+import { HayabusaLightingController } from "@/lib/hayabusa-lighting";
 import {
   createRevcoStudioEnvironment,
   createStudioFloor,
@@ -35,13 +36,22 @@ export type Stage3DStatus = "loading" | "ready" | "error" | "unsupported";
 export interface Hayabusa3DStageHandle {
   /** Called directly by GSAP ScrollTrigger onUpdate (zero React re-renders) */
   setScrollProgress: (progress: number) => void;
-  /** Smoothly glides camera to one of the 6 showroom angle presets */
+  /** Smoothly glides camera & spotlight to one of the 6 showroom angle presets */
   animateToPreset: (preset: CameraPresetId) => void;
   /** Toggles free 360-degree interactive OrbitControls vs scroll-driven choreography */
   setInteractiveMode: (interactive: boolean) => void;
   /** Toggles gentle 360-degree turntable auto-rotation */
   setAutoRotate: (enabled: boolean) => void;
 }
+
+const PRESET_LIGHTING_PROGRESS: Record<CameraPresetId, number> = {
+  front: 0.0,
+  front34: 0.0,
+  side: 0.4,
+  closeup: 0.6,
+  rear34: 0.8,
+  rear: 0.8,
+};
 
 interface Hayabusa3DStageProps {
   /** Path or Object URL to the Suzuki Hayabusa .glb model */
@@ -81,8 +91,7 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
       scene: THREE.Scene;
       camera: THREE.PerspectiveCamera;
       controls: OrbitControls;
-      keyLight: THREE.DirectionalLight;
-      redRimLight: THREE.SpotLight;
+      lighting: HayabusaLightingController;
       gltfLoader: GLTFLoader;
       loadedModel: THREE.Object3D | null;
       interactive: boolean;
@@ -101,6 +110,7 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
         eng.scrollProgress = progress;
         if (!eng.interactive) {
           eng.targetFrame = sampleScrollKeyframe(progress);
+          eng.lighting.setScrollProgress(progress);
         }
       },
       animateToPreset(preset: CameraPresetId) {
@@ -108,6 +118,9 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
         if (!eng) return;
         const dest = CAMERA_PRESETS[preset].frame;
         if (eng.activeTween) eng.activeTween.kill();
+
+        // Synchronize spotlight smoothly with selected interactive viewing angle
+        eng.lighting.setScrollProgress(PRESET_LIGHTING_PROGRESS[preset]);
 
         const proxy = {
           azimuthDeg: eng.currentFrame.azimuthDeg,
@@ -158,9 +171,6 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
             eng.controls.target.set(...frame.target);
             eng.camera.fov = frame.fov;
             eng.camera.updateProjectionMatrix();
-            eng.keyLight.intensity = frame.keyLightIntensity;
-            eng.redRimLight.intensity = frame.redRimIntensity;
-            eng.renderer.toneMappingExposure = frame.exposure;
             eng.controls.update();
           },
         });
@@ -173,6 +183,7 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
         if (!interactive) {
           eng.controls.autoRotate = false;
           eng.targetFrame = sampleScrollKeyframe(eng.scrollProgress);
+          eng.lighting.setScrollProgress(eng.scrollProgress);
         }
       },
       setAutoRotate(enabled: boolean) {
@@ -204,10 +215,12 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
       }
 
       const isMobile = window.innerWidth < 1024;
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
       renderer.setSize(container.clientWidth || 1, container.clientHeight || 1);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.15;
+      renderer.toneMappingExposure = 0.98;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -216,45 +229,20 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
 
       const scene = new THREE.Scene();
 
-      // Procedural metallic-graphite automotive studio PBR environment
+      // Restrained metallic-graphite automotive studio PBR environment
       const envTexture = createRevcoStudioEnvironment(renderer);
       scene.environment = envTexture;
-      scene.fog = new THREE.FogExp2(0x1f1f22, 0.04);
+      scene.fog = new THREE.FogExp2(0x1c1c1f, 0.042);
 
+      // Existing circular brushed metallic-graphite display platform
       const floorGroup = createStudioFloor();
       scene.add(floorGroup);
 
-      // Studio Lighting Rig
-      const ambientLight = new THREE.AmbientLight(0xdcdce0, 0.45);
-      scene.add(ambientLight);
-
-      const keyLight = new THREE.DirectionalLight(0xffffff, 2.55);
-      keyLight.position.set(3.6, 6.8, 4.4);
-      keyLight.castShadow = true;
-      keyLight.shadow.mapSize.set(1024, 1024);
-      keyLight.shadow.camera.near = 1;
-      keyLight.shadow.camera.far = 16;
-      keyLight.shadow.camera.left = -3.0;
-      keyLight.shadow.camera.right = 3.0;
-      keyLight.shadow.camera.top = 3.0;
-      keyLight.shadow.camera.bottom = -3.0;
-      keyLight.shadow.bias = -0.0004;
-      keyLight.shadow.radius = 4;
-      scene.add(keyLight);
-
-      const silverRim = new THREE.DirectionalLight(0xc8c8ce, 1.65);
-      silverRim.position.set(-4.6, 3.8, -4.0);
-      scene.add(silverRim);
-
-      const frontFill = new THREE.DirectionalLight(0xffffff, 0.9);
-      frontFill.position.set(1.5, 2.0, 5.5);
-      scene.add(frontFill);
-
-      const redRimLight = new THREE.SpotLight(0xd7192d, 0.95, 14, Math.PI / 4, 0.78, 1.4);
-      redRimLight.position.set(3.8, 1.15, -3.6);
-      redRimLight.target.position.set(0, 0.5, 0);
-      scene.add(redRimLight);
-      scene.add(redRimLight.target);
+      // Dedicated Cinematic Spotlight & Scroll-Synchronized Lighting Controller
+      const lighting = new HayabusaLightingController(scene, renderer, {
+        isMobile,
+        reducedMotion,
+      });
 
       const startFrame = initialInteractive
         ? { ...CAMERA_PRESETS[initialPreset].frame }
@@ -270,10 +258,8 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
       const computeDistanceScale = (w: number, h: number) => {
         const aspect = w / Math.max(h, 1);
         if (!rightOffsetFraming || w < 1024) {
-          // Mobile / stacked viewport: pull camera back cleanly so full bike + platform fit
           return aspect < 1.0 ? 1.38 : aspect < 1.35 ? 1.2 : 1.08;
         }
-        // Desktop / Laptop: keep bike ~20% smaller and full circular plinth visible across aspect ratios
         if (aspect < 1.45) return 1.24;
         if (aspect < 1.65) return 1.07;
         return 1.0;
@@ -296,7 +282,6 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
         }
 
         if (rightOffsetFraming && w >= 1024) {
-          // Position bike + complete circular plinth cleanly in the right half without cropping
           const offsetRatio = aspect >= 1.55 ? 0.16 : 0.145;
           camera.setViewOffset(w, h, -w * offsetRatio, 0, w, h);
         } else {
@@ -340,8 +325,7 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
         scene,
         camera,
         controls,
-        keyLight,
-        redRimLight,
+        lighting,
         gltfLoader,
         loadedModel: null,
         interactive: initialInteractive,
@@ -375,7 +359,7 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
         if (!eng) return;
 
         if (!eng.interactive && !eng.activeTween) {
-          const k = 0.085;
+          const k = 0.14;
           const cur = eng.currentFrame;
           const dst = eng.targetFrame;
 
@@ -386,9 +370,6 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
           cur.target[1] += (dst.target[1] - cur.target[1]) * k;
           cur.target[2] += (dst.target[2] - cur.target[2]) * k;
           cur.fov += (dst.fov - cur.fov) * k;
-          cur.keyLightIntensity += (dst.keyLightIntensity - cur.keyLightIntensity) * k;
-          cur.redRimIntensity += (dst.redRimIntensity - cur.redRimIntensity) * k;
-          cur.exposure += (dst.exposure - cur.exposure) * k;
 
           const [x, y, z] = sphericalToCartesian(
             cur.azimuthDeg,
@@ -403,10 +384,10 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
             camera.fov = cur.fov;
             camera.updateProjectionMatrix();
           }
-          keyLight.intensity = cur.keyLightIntensity;
-          redRimLight.intensity = cur.redRimIntensity;
-          renderer.toneMappingExposure = cur.exposure;
         }
+
+        // Smoothly interpolate spotlight position, target, angle & atmospheric beams
+        eng.lighting.update();
 
         controls.update();
         renderer.render(scene, camera);
@@ -424,6 +405,7 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
         }
         const loaded = engineRef.current?.loadedModel;
         engineRef.current = null;
+        lighting.dispose();
         controls.dispose();
         dracoLoader.dispose();
         envTexture.dispose();
@@ -453,7 +435,7 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
       };
     }, [rightOffsetFraming, initialInteractive, initialPreset]);
 
-    // 2. Load the Suzuki Hayabusa GLB model directly into the persistent Three.js scene
+    // 2. Load the Suzuki Hayabusa GLB model and trigger cinematic spotlight unveiling
     useEffect(() => {
       const eng = engineRef.current;
       if (!eng || !modelUrl) return;
@@ -483,6 +465,10 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
           const stats = normalizeMotorcycleModel(model, 2.42);
           eng.scene.add(model);
           eng.loadedModel = model;
+
+          // Bind lighting targets to actual Hayabusa mesh hierarchy & play unveiling sequence
+          eng.lighting.bindMotorcycleAndUnveil(model);
+
           statusCallbackRef.current?.("ready", { progress: 100, stats });
         },
         (xhr) => {
