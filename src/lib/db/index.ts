@@ -1,10 +1,17 @@
+import { isPrismaConfigured, prismaRepo } from "./prisma";
 import { sqliteRepo } from "./sqlite";
 import { isSupabaseConfigured, supabaseRepo } from "./supabase";
 
-export function getDbBackend(): "supabase" | "sqlite" {
-  return isSupabaseConfigured() ? "supabase" : "sqlite";
+export type DbBackend = "prisma" | "supabase" | "sqlite";
+
+export function getDbBackend(): DbBackend {
+  if (isPrismaConfigured()) return "prisma";
+  if (isSupabaseConfigured()) return "supabase";
+  return "sqlite";
 }
 
 export function getRepo() {
-  return isSupabaseConfigured() ? supabaseRepo : sqliteRepo;
+  if (isPrismaConfigured()) return prismaRepo;
+  if (isSupabaseConfigured()) return supabaseRepo;
+  return sqliteRepo;
 }

@@ -40,8 +40,8 @@ export default async function BikeDetailPage({
   }
 
   return (
-    <div className="min-h-screen bg-white text-[#111111]">
-      <Navbar />
+    <div className="min-h-screen bg-[#111111] text-white">
+      <Navbar darkHero />
       <main className="pt-20">
         <BikeDetailClient bike={bike} />
       </main>

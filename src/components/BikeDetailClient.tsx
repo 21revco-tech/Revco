@@ -137,26 +137,39 @@ export function BikeDetailClient({ bike }: { bike: Motorcycle }) {
     { label: "Brand", value: bike.brand },
     { label: "Model", value: bike.model },
     { label: "Manufacturing Year", value: String(bike.year) },
+    {
+      label: "Registration Year",
+      value: bike.registration_year ? String(bike.registration_year) : "Shared on Enquiry",
+    },
     { label: "Engine Capacity", value: `${formatNumber(bike.engine_cc)} cc` },
     { label: "Kilometres Driven", value: `${formatNumber(bike.kilometres)} km` },
+    { label: "Fuel Type", value: bike.fuel_type || "Petrol" },
+    { label: "Transmission", value: bike.transmission || "6-Speed Manual" },
     { label: "Previous Owners", value: `${bike.owners} Owner${bike.owners > 1 ? "s" : ""}` },
     {
-      label: "Registration",
-      value: [bike.registration_number, bike.registration_state].filter(Boolean).join(" · ") || "Shared on Enquiry",
+      label: "Registration Location",
+      value:
+        bike.registration_location ||
+        bike.registration_state ||
+        bike.registration_number ||
+        "Shared on Enquiry",
     },
-    { label: "Colour", value: bike.colour },
-    { label: "Overall Condition", value: bike.condition },
+    {
+      label: "Insurance Validity",
+      value: bike.insurance_validity || "Shared on Enquiry",
+    },
+    { label: "Bike Condition", value: bike.condition },
   ];
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-10 lg:px-10 lg:py-14">
+    <div className="mx-auto max-w-7xl px-6 py-10 text-white lg:px-10 lg:py-14">
       {/* Breadcrumb & Back */}
       <div className="mb-8 flex items-center justify-between border-b border-[#A5A5A5]/25 pb-5">
         <Link
           href="/inventory"
-          className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-[#68686C] transition-colors hover:text-[#111111]"
+          className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-[#A5A5A5] transition-colors hover:text-white"
         >
-          <ArrowLeft className="h-3.5 w-3.5 text-[#D7192D]" />
+          <ArrowLeft className="h-3.5 w-3.5 text-[#E31837]" />
           <span>Back to Inventory</span>
         </Link>
 
@@ -248,34 +261,44 @@ export function BikeDetailClient({ bike }: { bike: Motorcycle }) {
             </div>
           )}
 
-          {/* Description & Inspection Record */}
+          {/* Description, Service History & Additional Specifications */}
           <div className="mt-10 space-y-8">
-            <div className="border-t border-[#A5A5A5]/30 pt-8">
-              <h2 className="font-mono text-xs uppercase tracking-[0.26em] text-[#68686C]">
-                Overview &amp; Provenance
+            <div className="border-t border-[#A5A5A5]/25 pt-8">
+              <h2 className="font-mono text-xs uppercase tracking-[0.26em] text-[#A5A5A5]">
+                Description &amp; Provenance
               </h2>
-              <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-[#2A2A2C] sm:text-base">
+              <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-[#D2D2D5] sm:text-base">
                 {bike.description}
               </p>
             </div>
 
-            {/* Admin-Recorded Inspection Dossier (strictly transparent, no invented certifications) */}
-            <div className="revco-metallic-surface border border-[#A5A5A5]/45 p-7">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <ShieldCheck className="h-5 w-5 text-[#D7192D]" />
-                  <h2 className="font-display text-lg font-semibold text-[#111111]">
-                    Inspection Information
+            <div className="grid gap-6 sm:grid-cols-2">
+              <div className="border border-[#A5A5A5]/25 bg-[#1C1C1C] p-6">
+                <div className="flex items-center gap-2.5">
+                  <ShieldCheck className="h-5 w-5 text-[#E31837]" />
+                  <h2 className="font-display text-lg font-semibold text-white">
+                    Service History
                   </h2>
                 </div>
-                <span className="bg-[#111111] px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-white">
-                  {bike.inspection_status}
-                </span>
+                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[#D2D2D5]">
+                  {bike.service_history ||
+                    bike.inspection_notes ||
+                    "Complete service history and inspection details are maintained by the REVCO technical team and shared during private viewing."}
+                </p>
               </div>
-              <p className="mt-4 text-sm leading-relaxed text-[#2A2A2C]">
-                {bike.inspection_notes ||
-                  "Inspection details for this motorcycle are maintained directly by the REVCO technical team and shared during private viewing."}
-              </p>
+
+              <div className="border border-[#A5A5A5]/25 bg-[#1C1C1C] p-6">
+                <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#E31837]">
+                  Equipment &amp; Finish
+                </span>
+                <h2 className="mt-1 font-display text-lg font-semibold text-white">
+                  Additional Specifications
+                </h2>
+                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[#D2D2D5]">
+                  {bike.additional_specifications ||
+                    (bike.colour ? `Finish: ${bike.colour}` : "Factory superbike specification.")}
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -283,25 +306,25 @@ export function BikeDetailClient({ bike }: { bike: Motorcycle }) {
         {/* RIGHT: Pricing, Specs, Actions */}
         <div className="lg:col-span-5">
           <div className="sticky top-28 space-y-6">
-            <div className="border border-[#A5A5A5]/35 bg-white p-7 shadow-[0_20px_50px_rgba(17,17,17,0.05)]">
+            <div className="border border-[#A5A5A5]/25 bg-[#1C1C1C] p-7">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-xs uppercase tracking-[0.26em] text-[#68686C]">
+                <span className="font-mono text-xs uppercase tracking-[0.26em] text-[#A5A5A5]">
                   {bike.brand}
                 </span>
-                <span className="h-[2px] w-10 bg-[#D7192D]" />
+                <span className="h-[2px] w-10 bg-[#E31837]" />
               </div>
 
-              <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#111111] sm:text-4xl">
+              <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl">
                 {bike.model}
               </h1>
 
-              <div className="mt-6 border-y border-[#A5A5A5]/30 py-5">
-                <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#68686C]">
+              <div className="mt-6 border-y border-[#A5A5A5]/25 py-5">
+                <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#A5A5A5]">
                   {isSold ? "Sold Machine — Archive Reference" : "Asking Price"}
                 </p>
                 <p
                   className={`mt-1 font-display text-3xl font-semibold tabular-nums ${
-                    isSold ? "text-[#A5A5A5] line-through" : "text-[#111111]"
+                    isSold ? "text-[#A5A5A5] line-through" : "text-white"
                   }`}
                 >
                   {formatINR(bike.asking_price)}
@@ -310,11 +333,18 @@ export function BikeDetailClient({ bike }: { bike: Motorcycle }) {
 
               {/* Action Buttons */}
               <div className="mt-6 space-y-3">
+                <Link
+                  href="/contact"
+                  className="flex w-full items-center justify-center gap-3 bg-[#E31837] px-6 py-4 text-xs font-semibold uppercase tracking-[0.22em] text-white transition-colors hover:bg-white hover:text-[#111111]"
+                >
+                  <span>Contact REVCO</span>
+                </Link>
+
                 <a
                   href={buildBikeWhatsAppLink(bike.brand, bike.model, bike.year, bike.asking_price)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex w-full items-center justify-center gap-3 bg-[#111111] px-6 py-4 text-xs font-semibold uppercase tracking-[0.22em] text-white transition-colors hover:bg-[#D7192D]"
+                  className="flex w-full items-center justify-center gap-3 bg-white px-6 py-4 text-xs font-semibold uppercase tracking-[0.22em] text-[#111111] transition-colors hover:bg-[#E31837] hover:text-white"
                 >
                   <MessageCircle className="h-4 w-4" />
                   <span>Enquire on WhatsApp</span>
@@ -323,9 +353,9 @@ export function BikeDetailClient({ bike }: { bike: Motorcycle }) {
                 <div className="grid grid-cols-2 gap-3">
                   <a
                     href={`tel:${REVCO_BRAND.primaryTel}`}
-                    className="flex items-center justify-center gap-2 border border-[#111111] px-4 py-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#111111] transition-colors hover:bg-[#111111] hover:text-white"
+                    className="flex items-center justify-center gap-2 border border-[#A5A5A5]/40 px-4 py-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#111111]"
                   >
-                    <Phone className="h-3.5 w-3.5 text-[#D7192D]" />
+                    <Phone className="h-3.5 w-3.5 text-[#E31837]" />
                     <span>Call Dealership</span>
                   </a>
 
@@ -337,7 +367,7 @@ export function BikeDetailClient({ bike }: { bike: Motorcycle }) {
                       setTrError(null);
                       setTestRideOpen(true);
                     }}
-                    className="flex items-center justify-center gap-2 border border-[#111111] bg-[#F8F8F9] px-4 py-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#111111] transition-colors hover:border-[#D7192D] hover:bg-[#D7192D] hover:text-white disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                    className="flex items-center justify-center gap-2 border border-[#A5A5A5]/40 bg-[#111111] px-4 py-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-white transition-colors hover:border-[#E31837] hover:bg-[#E31837] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
                   >
                     <Calendar className="h-3.5 w-3.5" />
                     <span>{isSold ? "Sold Out" : "Test Ride"}</span>
@@ -347,14 +377,14 @@ export function BikeDetailClient({ bike }: { bike: Motorcycle }) {
 
               {/* Full Technical Specifications */}
               <div className="mt-8">
-                <h2 className="font-mono text-[11px] uppercase tracking-[0.26em] text-[#68686C]">
+                <h2 className="font-mono text-[11px] uppercase tracking-[0.26em] text-[#A5A5A5]">
                   Machine Specifications
                 </h2>
-                <dl className="mt-4 divide-y divide-[#A5A5A5]/25 text-sm">
+                <dl className="mt-4 divide-y divide-[#A5A5A5]/20 text-sm">
                   {specs.map((spec) => (
                     <div key={spec.label} className="flex items-center justify-between gap-4 py-3">
-                      <dt className="text-xs text-[#68686C]">{spec.label}</dt>
-                      <dd className="text-right font-medium text-[#111111] tabular-nums">
+                      <dt className="text-xs text-[#A5A5A5]">{spec.label}</dt>
+                      <dd className="text-right font-medium text-white tabular-nums">
                         {spec.value}
                       </dd>
                     </div>
@@ -387,6 +417,7 @@ export function BikeDetailClient({ bike }: { bike: Motorcycle }) {
                 <form onSubmit={handleEnquirySubmit} className="mt-5 space-y-3.5">
                   <input
                     required
+                    suppressHydrationWarning
                     type="text"
                     placeholder="Full Name"
                     value={enqForm.customer_name}
@@ -396,6 +427,7 @@ export function BikeDetailClient({ bike }: { bike: Motorcycle }) {
                   <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                     <input
                       required
+                      suppressHydrationWarning
                       type="tel"
                       placeholder="Phone Number"
                       value={enqForm.phone}
@@ -404,6 +436,7 @@ export function BikeDetailClient({ bike }: { bike: Motorcycle }) {
                     />
                     <input
                       required
+                      suppressHydrationWarning
                       type="email"
                       placeholder="Email Address"
                       value={enqForm.email}
@@ -413,6 +446,7 @@ export function BikeDetailClient({ bike }: { bike: Motorcycle }) {
                   </div>
                   <textarea
                     required
+                    suppressHydrationWarning
                     rows={3}
                     value={enqForm.message}
                     onChange={(e) => setEnqForm({ ...enqForm, message: e.target.value })}
@@ -421,6 +455,7 @@ export function BikeDetailClient({ bike }: { bike: Motorcycle }) {
                   {enqError && <p className="text-xs text-[#D7192D]">{enqError}</p>}
                   <button
                     type="submit"
+                    suppressHydrationWarning
                     disabled={enqSubmitting}
                     className="w-full bg-[#D7192D] py-3.5 text-xs font-semibold uppercase tracking-[0.22em] text-white transition-colors hover:bg-white hover:text-[#111111] disabled:opacity-50 cursor-pointer"
                   >

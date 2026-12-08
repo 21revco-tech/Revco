@@ -6,7 +6,7 @@ import { sanitizeText } from "@/lib/validation";
 
 const patchSchema = z.object({
   status: z
-    .enum(["new", "reviewing", "contacted", "inspection_scheduled", "acquired", "declined"])
+    .enum(["NEW", "UNDER_REVIEW", "CONTACTED", "ACCEPTED", "REJECTED"])
     .optional(),
   internal_notes: z.string().max(3000).transform(sanitizeText).optional(),
 });

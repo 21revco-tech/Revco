@@ -60,6 +60,8 @@ interface Hayabusa3DStageProps {
   rightOffsetFraming?: boolean;
   /** Start directly in free interactive 360-degree inspection mode */
   initialInteractive?: boolean;
+  /** Allow mouse-wheel zoom in OrbitControls (disable on scroll-driven hero) */
+  enableZoom?: boolean;
   /** Initial camera preset when not driven by scroll */
   initialPreset?: CameraPresetId;
   /** Lifecycle status callback */
@@ -76,6 +78,7 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
       modelUrl,
       rightOffsetFraming = true,
       initialInteractive = false,
+      enableZoom = true,
       initialPreset = "front34",
       onStatusChange,
       className = "h-full w-full",
@@ -95,7 +98,9 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
       gltfLoader: GLTFLoader;
       loadedModel: THREE.Object3D | null;
       interactive: boolean;
+      userOverride: boolean;
       scrollProgress: number;
+      lastScrollProgress: number;
       distanceScale: number;
       currentFrame: CameraKeyframe;
       targetFrame: CameraKeyframe;
@@ -103,15 +108,40 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
       applyViewOffset: () => void;
     } | null>(null);
 
+    const syncFrameFromCamera = (eng: NonNullable<typeof engineRef.current>) => {
+      const dx = eng.camera.position.x - eng.controls.target.x;
+      const dy = eng.camera.position.y - eng.controls.target.y;
+      const dz = eng.camera.position.z - eng.controls.target.z;
+      const dist = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+      eng.currentFrame = {
+        ...eng.currentFrame,
+        azimuthDeg: (Math.atan2(dx, dz) * 180) / Math.PI,
+        elevationDeg: (Math.asin(Math.max(-1, Math.min(1, dy / dist))) * 180) / Math.PI,
+        radius: dist / Math.max(eng.distanceScale, 0.1),
+        target: [eng.controls.target.x, eng.controls.target.y, eng.controls.target.z],
+        fov: eng.camera.fov,
+      };
+    };
+
     useImperativeHandle(ref, () => ({
       setScrollProgress(progress: number) {
         const eng = engineRef.current;
         if (!eng) return;
+        const scrolled = Math.abs(progress - eng.lastScrollProgress) > 0.001;
         eng.scrollProgress = progress;
-        if (!eng.interactive) {
-          eng.targetFrame = sampleScrollKeyframe(progress);
-          eng.lighting.setScrollProgress(progress);
+        if (scrolled) {
+          eng.lastScrollProgress = progress;
+          if (eng.userOverride) {
+            syncFrameFromCamera(eng);
+            eng.userOverride = false;
+            const prevDamping = eng.controls.enableDamping;
+            eng.controls.enableDamping = false;
+            eng.controls.update();
+            eng.controls.enableDamping = prevDamping;
+          }
         }
+        eng.targetFrame = sampleScrollKeyframe(progress);
+        eng.lighting.setScrollProgress(progress);
       },
       animateToPreset(preset: CameraPresetId) {
         const eng = engineRef.current;
@@ -232,14 +262,15 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
       // Restrained metallic-graphite automotive studio PBR environment
       const envTexture = createRevcoStudioEnvironment(renderer);
       scene.environment = envTexture;
-      scene.fog = new THREE.FogExp2(0x1c1c1f, 0.042);
+      scene.fog = new THREE.FogExp2(0x141417, 0.044);
 
-      // Existing circular brushed metallic-graphite display platform
-      const floorGroup = createStudioFloor();
+      // Multi-layered circular brushed metallic-graphite display platform with controllable red LED rings
+      const floorController = createStudioFloor();
+      const { floorGroup } = floorController;
       scene.add(floorGroup);
 
-      // Dedicated Cinematic Spotlight & Scroll-Synchronized Lighting Controller
-      const lighting = new HayabusaLightingController(scene, renderer, {
+      // Dedicated 5-Phase Cinematic Spotlight & Scroll-Synchronized Lighting Controller
+      const lighting = new HayabusaLightingController(scene, renderer, floorController, {
         isMobile,
         reducedMotion,
       });
@@ -305,6 +336,12 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
       controls.enableDamping = true;
       controls.dampingFactor = 0.06;
       controls.enablePan = false;
+      controls.enableZoom = enableZoom;
+      controls.mouseButtons = {
+        LEFT: THREE.MOUSE.ROTATE,
+        MIDDLE: THREE.MOUSE.DOLLY,
+        RIGHT: THREE.MOUSE.ROTATE,
+      };
       controls.minDistance = 2.0;
       controls.maxDistance = 8.2;
       controls.minPolarAngle = 0.2;
@@ -313,6 +350,13 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
       controls.autoRotateSpeed = 0.9;
       controls.enabled = initialInteractive;
       controls.update();
+
+      const preventContextMenu = (e: MouseEvent) => {
+        if (engineRef.current?.interactive) {
+          e.preventDefault();
+        }
+      };
+      renderer.domElement.addEventListener("contextmenu", preventContextMenu);
 
       const dracoLoader = new DRACOLoader();
       dracoLoader.setDecoderPath("/draco/");
@@ -329,13 +373,34 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
         gltfLoader,
         loadedModel: null,
         interactive: initialInteractive,
+        userOverride: false,
         scrollProgress: 0,
+        lastScrollProgress: 0,
         distanceScale: initialDistanceScale,
         currentFrame: { ...startFrame, target: [...startFrame.target] },
         targetFrame: { ...startFrame, target: [...startFrame.target] },
         activeTween: null,
         applyViewOffset,
       };
+
+      const onControlStart = () => {
+        const eng = engineRef.current;
+        if (!eng) return;
+        if (eng.activeTween) {
+          eng.activeTween.kill();
+          eng.activeTween = null;
+        }
+        eng.userOverride = true;
+      };
+
+      const onControlEnd = () => {
+        const eng = engineRef.current;
+        if (!eng) return;
+        syncFrameFromCamera(eng);
+      };
+
+      controls.addEventListener("start", onControlStart);
+      controls.addEventListener("end", onControlEnd);
 
       const io = new IntersectionObserver(
         (entries) => {
@@ -358,12 +423,13 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
         const eng = engineRef.current;
         if (!eng) return;
 
-        if (!eng.interactive && !eng.activeTween) {
+        if (!eng.userOverride && !eng.activeTween) {
           const k = 0.14;
           const cur = eng.currentFrame;
           const dst = eng.targetFrame;
 
-          cur.azimuthDeg += (dst.azimuthDeg - cur.azimuthDeg) * k;
+          const dAz = ((dst.azimuthDeg - cur.azimuthDeg + 540) % 360) - 180;
+          cur.azimuthDeg += dAz * k;
           cur.elevationDeg += (dst.elevationDeg - cur.elevationDeg) * k;
           cur.radius += (dst.radius - cur.radius) * k;
           cur.target[0] += (dst.target[0] - cur.target[0]) * k;
@@ -379,6 +445,7 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
           );
           camera.position.set(x, y, z);
           controls.target.set(cur.target[0], cur.target[1], cur.target[2]);
+          camera.lookAt(controls.target);
 
           if (Math.abs(camera.fov - cur.fov) > 0.01) {
             camera.fov = cur.fov;
@@ -386,10 +453,12 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
           }
         }
 
-        // Smoothly interpolate spotlight position, target, angle & atmospheric beams
-        eng.lighting.update();
+        // Smoothly interpolate spotlight position, target, angle & atmospheric haze
+        eng.lighting.update(camera);
 
-        controls.update();
+        if (eng.userOverride) {
+          controls.update();
+        }
         renderer.render(scene, camera);
       };
 
@@ -400,6 +469,9 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
         window.cancelAnimationFrame(rafId);
         io.disconnect();
         resizeObserver.disconnect();
+        renderer.domElement.removeEventListener("contextmenu", preventContextMenu);
+        controls.removeEventListener("start", onControlStart);
+        controls.removeEventListener("end", onControlEnd);
         if (engineRef.current?.activeTween) {
           engineRef.current.activeTween.kill();
         }
@@ -433,7 +505,7 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
           container.removeChild(renderer.domElement);
         }
       };
-    }, [rightOffsetFraming, initialInteractive, initialPreset]);
+    }, [rightOffsetFraming, initialInteractive, enableZoom, initialPreset]);
 
     // 2. Load the Suzuki Hayabusa GLB model and trigger cinematic spotlight unveiling
     useEffect(() => {
@@ -466,10 +538,17 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
           eng.scene.add(model);
           eng.loadedModel = model;
 
-          // Bind lighting targets to actual Hayabusa mesh hierarchy & play unveiling sequence
-          eng.lighting.bindMotorcycleAndUnveil(model);
-
+          // Bind lighting targets to actual Hayabusa mesh hierarchy in dark state
+          eng.lighting.bindMotorcycle(model);
           statusCallbackRef.current?.("ready", { progress: 100, stats });
+
+          // Render first dark frame, then trigger the 5-phase showroom unveiling sequence
+          eng.renderer.render(eng.scene, eng.camera);
+          window.requestAnimationFrame(() => {
+            if (!cancelled) {
+              eng.lighting.startUnveilingSequence();
+            }
+          });
         },
         (xhr) => {
           if (cancelled || !xhr.total) return;

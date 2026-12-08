@@ -2,7 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
-import { SellBikeForm } from "@/components/SellBikeForm";
+import { SellPageClient } from "@/components/SellPageClient";
 
 export const metadata: Metadata = {
   title: "Sell Your Superbike",
@@ -37,7 +37,7 @@ export default function SellPage() {
 
         <section className="revco-graphite-surface py-14 lg:py-20">
           <div className="mx-auto max-w-5xl px-6 lg:px-10">
-            <SellBikeForm />
+            <SellPageClient />
           </div>
         </section>
       </main>

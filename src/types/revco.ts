@@ -1,12 +1,15 @@
 export type AvailabilityStatus = "available" | "reserved" | "sold";
 
+export type BikeStatus = "DRAFT" | "PUBLISHED" | "UNPUBLISHED";
+
 export type SubmissionStatus =
-  | "new"
-  | "reviewing"
-  | "contacted"
-  | "inspection_scheduled"
-  | "acquired"
-  | "declined";
+  | "NEW"
+  | "UNDER_REVIEW"
+  | "CONTACTED"
+  | "ACCEPTED"
+  | "REJECTED";
+
+export type PreferredContactMethod = "Phone Call" | "WhatsApp" | "Email";
 
 export type EnquiryStatus = "new" | "contacted" | "in_progress" | "closed";
 
@@ -28,18 +31,27 @@ export interface Motorcycle {
   brand: string;
   model: string;
   year: number;
+  registration_year: number | null;
   engine_cc: number;
   kilometres: number;
+  fuel_type: string;
+  transmission: string;
   owners: number;
   registration_number: string;
   registration_state: string;
+  registration_location: string;
   colour: string;
   condition: string;
   asking_price: number;
+  insurance_validity: string;
+  service_history: string;
+  additional_specifications: string;
   description: string;
+  primary_image: string;
   inspection_status: string;
   inspection_notes: string;
   availability_status: AvailabilityStatus;
+  status: BikeStatus;
   is_published: boolean;
   is_featured: boolean;
   created_at: string;
@@ -52,15 +64,26 @@ export interface SellerSubmission {
   reference_code: string;
   seller_name: string;
   phone: string;
+  alternate_number: string;
   email: string;
+  city: string;
+  state: string;
+  address: string;
+  preferred_contact_method: PreferredContactMethod;
+  best_time_to_contact: string;
   brand: string;
   model: string;
   year: number;
+  registration_year: number | null;
   engine_cc: number;
   kilometres: number;
+  fuel_type: string;
+  transmission: string;
   owners: number;
   expected_price: number;
+  registration_number: string;
   registration_details: string;
+  insurance_validity: string;
   condition: string;
   description: string;
   image_urls: string[];
@@ -111,10 +134,14 @@ export interface AdminUser {
 
 export interface DashboardMetrics {
   totalMotorcycles: number;
+  publishedMotorcycles: number;
+  draftMotorcycles: number;
+  unpublishedMotorcycles: number;
   availableMotorcycles: number;
   reservedMotorcycles: number;
   soldMotorcycles: number;
   totalSellerSubmissions: number;
+  newSellerSubmissions: number;
   newCustomerEnquiries: number;
   pendingTestRideRequests: number;
 }

@@ -1,20 +1,26 @@
 import * as THREE from "three";
 
+export interface StudioFloorController {
+  floorGroup: THREE.Group;
+  /** Sets the illumination level [0..1] for both concentric red LED rings and floor bounce */
+  setRedRingsLevel: (level: number) => void;
+}
+
 /**
  * Generates a metallic-graphite luxury automotive softbox studio PMREM environment texture.
- * Tuned for REVCO's metallic grey (#A5A5A5), deep graphite (#242424), black (#0A0A0A),
- * white (#FFFFFF), and subtle Racing Red (#D7192D) visual identity.
+ * Tuned for REVCO's metallic grey (#A5A5A5), deep graphite (#1C1C1C), black (#111111),
+ * white (#FFFFFF), and subtle Racing Red (#E31837) visual identity.
  */
 export function createRevcoStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
   const pmremGenerator = new THREE.PMREMGenerator(renderer);
   pmremGenerator.compileEquirectangularShader();
 
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(0x28282c);
+  envScene.background = new THREE.Color(0x222226);
 
   const roomGeo = new THREE.BoxGeometry(26, 14, 26);
   const roomMat = new THREE.MeshBasicMaterial({
-    color: 0x2c2c30,
+    color: 0x26262a,
     side: THREE.BackSide,
   });
   const room = new THREE.Mesh(roomGeo, roomMat);
@@ -46,7 +52,7 @@ export function createRevcoStudioEnvironment(renderer: THREE.WebGLRenderer): THR
   addSoftbox(7.0, 4.0, 0x989aa0, 1.1, [-8.4, 2.6, 1.8]);
   addSoftbox(5.5, 1.8, 0xe8eaef, 1.35, [1.8, 2.5, 8.6]);
   addSoftbox(6.0, 2.0, 0xc8cad0, 1.45, [-1.4, 3.1, -8.5]);
-  addSoftbox(4.2, 0.35, 0xd7192d, 1.25, [5.8, 0.52, -5.8]);
+  addSoftbox(4.2, 0.35, 0xe31837, 1.15, [5.8, 0.52, -5.8]);
 
   const rt = pmremGenerator.fromScene(envScene, 0.032);
   pmremGenerator.dispose();
@@ -63,28 +69,28 @@ export function createRevcoStudioEnvironment(renderer: THREE.WebGLRenderer): THR
 }
 
 /**
- * Creates the brushed metallic-graphite architectural studio plinth floor
- * with soft shadow catcher and machined silver showroom ring.
+ * Creates the multi-layered brushed metallic-graphite showroom turntable platform
+ * with dual parallel concentric racing-red LED rings that start OFF and power on smoothly.
  */
-export function createStudioFloor(): THREE.Group {
+export function createStudioFloor(): StudioFloorController {
   const floorGroup = new THREE.Group();
 
   // Soft shadow receiver plane directly under tyres
   const shadowPlane = new THREE.Mesh(
     new THREE.PlaneGeometry(24, 24),
-    new THREE.ShadowMaterial({ opacity: 0.55, color: 0x050506 })
+    new THREE.ShadowMaterial({ opacity: 0.62, color: 0x050506 })
   );
   shadowPlane.rotation.x = -Math.PI / 2;
   shadowPlane.position.y = 0.002;
   shadowPlane.receiveShadow = true;
   floorGroup.add(shadowPlane);
 
-  // Upper brushed metallic graphite platform deck
-  const plinthGeo = new THREE.CylinderGeometry(1.49, 1.52, 0.04, 96);
+  // Upper dark charcoal brushed metallic platform deck
+  const plinthGeo = new THREE.CylinderGeometry(1.48, 1.515, 0.04, 96);
   const plinthMat = new THREE.MeshStandardMaterial({
-    color: 0x2c2c30,
-    roughness: 0.34,
-    metalness: 0.64,
+    color: 0x26262a,
+    roughness: 0.32,
+    metalness: 0.68,
     envMapIntensity: 0.95,
   });
   const plinth = new THREE.Mesh(plinthGeo, plinthMat);
@@ -92,12 +98,12 @@ export function createStudioFloor(): THREE.Group {
   plinth.receiveShadow = true;
   floorGroup.add(plinth);
 
-  // Subtle machined metallic silver inner hairline ring (#A5A5A5)
-  const innerSilverRingGeo = new THREE.RingGeometry(1.445, 1.468, 96);
+  // Machined metallic silver inner bevel hairline ring (#A5A5A5)
+  const innerSilverRingGeo = new THREE.RingGeometry(1.435, 1.465, 96);
   const innerSilverRingMat = new THREE.MeshStandardMaterial({
     color: 0xa5a5a5,
-    roughness: 0.26,
-    metalness: 0.88,
+    roughness: 0.25,
+    metalness: 0.9,
     side: THREE.DoubleSide,
   });
   const innerSilverRing = new THREE.Mesh(innerSilverRingGeo, innerSilverRingMat);
@@ -105,51 +111,67 @@ export function createStudioFloor(): THREE.Group {
   innerSilverRing.position.y = 0.0025;
   floorGroup.add(innerSilverRing);
 
-  // Lower stepped dark graphite riser tier
-  const lowerStepGeo = new THREE.CylinderGeometry(1.63, 1.68, 0.036, 96);
-  const lowerStepMat = new THREE.MeshStandardMaterial({
-    color: 0x1a1a1d,
-    roughness: 0.42,
-    metalness: 0.52,
-    envMapIntensity: 0.65,
+  // Middle stepped dark graphite riser tier
+  const middleStepGeo = new THREE.CylinderGeometry(1.63, 1.675, 0.036, 96);
+  const middleStepMat = new THREE.MeshStandardMaterial({
+    color: 0x18181b,
+    roughness: 0.4,
+    metalness: 0.56,
+    envMapIntensity: 0.68,
   });
-  const lowerStep = new THREE.Mesh(lowerStepGeo, lowerStepMat);
-  lowerStep.position.y = -0.056;
-  lowerStep.receiveShadow = true;
-  floorGroup.add(lowerStep);
+  const middleStep = new THREE.Mesh(middleStepGeo, middleStepMat);
+  middleStep.position.y = -0.054;
+  middleStep.receiveShadow = true;
+  floorGroup.add(middleStep);
 
-  // Dual Concentric Racing Red (#D7192D) Illuminated Platform Rims
-  // toneMapped: false preserves exact #D7192D hue without ACES Filmic lightening/pink shift
+  // Dark metallic outer bevel skirt
+  const outerSkirtGeo = new THREE.CylinderGeometry(1.72, 1.81, 0.022, 96);
+  const outerSkirtMat = new THREE.MeshStandardMaterial({
+    color: 0x121215,
+    roughness: 0.46,
+    metalness: 0.48,
+    envMapIntensity: 0.5,
+  });
+  const outerSkirt = new THREE.Mesh(outerSkirtGeo, outerSkirtMat);
+  outerSkirt.position.y = -0.072;
+  outerSkirt.receiveShadow = true;
+  floorGroup.add(outerSkirt);
+
+  // Dual Concentric Racing Red (#E31837) Illuminated Platform Rims — START OFF (level = 0)
+  const unlitRedColor = new THREE.Color(0x1f080b);
+  const litRedColor = new THREE.Color(0xe31837);
+
   const redRimMat = new THREE.MeshStandardMaterial({
-    color: 0xd7192d,
-    emissive: 0xd7192d,
-    emissiveIntensity: 0.92,
-    roughness: 0.28,
-    metalness: 0.1,
+    color: unlitRedColor.clone(),
+    emissive: litRedColor.clone(),
+    emissiveIntensity: 0,
+    roughness: 0.26,
+    metalness: 0.12,
     toneMapped: false,
   });
 
-  // Upper stepped red rim
-  const upperRedRimGeo = new THREE.TorusGeometry(1.52, 0.017, 16, 128);
+  // Upper concentric red LED ring
+  const upperRedRimGeo = new THREE.TorusGeometry(1.522, 0.017, 16, 128);
   const upperRedRim = new THREE.Mesh(upperRedRimGeo, redRimMat);
   upperRedRim.rotation.x = Math.PI / 2;
-  upperRedRim.position.y = -0.018;
+  upperRedRim.position.y = -0.019;
   floorGroup.add(upperRedRim);
 
-  // Lower stepped red rim
-  const lowerRedRimGeo = new THREE.TorusGeometry(1.675, 0.019, 16, 128);
+  // Lower concentric red LED ring
+  const lowerRedRimGeo = new THREE.TorusGeometry(1.676, 0.019, 16, 128);
   const lowerRedRim = new THREE.Mesh(lowerRedRimGeo, redRimMat);
   lowerRedRim.rotation.x = Math.PI / 2;
   lowerRedRim.position.y = -0.058;
   floorGroup.add(lowerRedRim);
 
-  // Soft radial exact #D7192D reflection glow onto dark graphite floor (NormalBlending + toneMapped:false avoids pink shift)
-  const redFloorGlowGeo = new THREE.RingGeometry(1.48, 2.55, 96);
-  const redFloorGlowMat = new THREE.ShaderMaterial({
+  // Subtle metallic platform rim red reflection (starts OFF)
+  const redDeckGlowGeo = new THREE.RingGeometry(1.24, 1.485, 96);
+  const redDeckGlowMat = new THREE.ShaderMaterial({
     uniforms: {
-      uColor: { value: new THREE.Color(0xd7192d) },
-      uInner: { value: 1.5 },
-      uOuter: { value: 2.55 },
+      uColor: { value: new THREE.Color(0xe31837) },
+      uInner: { value: 1.24 },
+      uOuter: { value: 1.485 },
+      uIntensity: { value: 0 },
     },
     vertexShader: `
       varying vec3 vLocalPos;
@@ -162,13 +184,56 @@ export function createStudioFloor(): THREE.Group {
       uniform vec3 uColor;
       uniform float uInner;
       uniform float uOuter;
+      uniform float uIntensity;
       varying vec3 vLocalPos;
       void main() {
         float r = length(vLocalPos.xy);
         float t = clamp((r - uInner) / (uOuter - uInner), 0.0, 1.0);
-        float glow = pow(1.0 - t, 2.5) * smoothstep(0.0, 0.07, t);
-        float alpha = glow * 0.44;
-        if (alpha < 0.003) discard;
+        float glow = pow(t, 2.4);
+        float alpha = glow * 0.16 * uIntensity;
+        if (alpha < 0.002) discard;
+        gl_FragColor = vec4(uColor, alpha);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+    side: THREE.DoubleSide,
+    blending: THREE.NormalBlending,
+  });
+  const redDeckGlow = new THREE.Mesh(redDeckGlowGeo, redDeckGlowMat);
+  redDeckGlow.rotation.x = -Math.PI / 2;
+  redDeckGlow.position.y = 0.0028;
+  floorGroup.add(redDeckGlow);
+
+  // Soft radial crimson reflection bounce onto dark graphite floor (starts OFF)
+  const redFloorGlowGeo = new THREE.RingGeometry(1.48, 2.75, 96);
+  const redFloorGlowMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uColor: { value: new THREE.Color(0xe31837) },
+      uInner: { value: 1.5 },
+      uOuter: { value: 2.75 },
+      uIntensity: { value: 0 },
+    },
+    vertexShader: `
+      varying vec3 vLocalPos;
+      void main() {
+        vLocalPos = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      uniform float uInner;
+      uniform float uOuter;
+      uniform float uIntensity;
+      varying vec3 vLocalPos;
+      void main() {
+        float r = length(vLocalPos.xy);
+        float t = clamp((r - uInner) / (uOuter - uInner), 0.0, 1.0);
+        float glow = pow(1.0 - t, 2.35) * smoothstep(0.0, 0.07, t);
+        float alpha = glow * 0.46 * uIntensity;
+        if (alpha < 0.002) discard;
         gl_FragColor = vec4(uColor, alpha);
       }
     `,
@@ -180,24 +245,32 @@ export function createStudioFloor(): THREE.Group {
   });
   const redFloorGlow = new THREE.Mesh(redFloorGlowGeo, redFloorGlowMat);
   redFloorGlow.rotation.x = -Math.PI / 2;
-  redFloorGlow.position.y = -0.072;
+  redFloorGlow.position.y = -0.078;
   floorGroup.add(redFloorGlow);
 
-  // Surrounding graphite architectural studio floor
-  const studioPlaneGeo = new THREE.CircleGeometry(12, 64);
+  // Surrounding obsidian/graphite architectural studio floor
+  const studioPlaneGeo = new THREE.CircleGeometry(14, 64);
   const studioPlaneMat = new THREE.MeshStandardMaterial({
-    color: 0x1d1d20,
-    roughness: 0.48,
-    metalness: 0.38,
-    envMapIntensity: 0.5,
+    color: 0x161619,
+    roughness: 0.46,
+    metalness: 0.4,
+    envMapIntensity: 0.55,
   });
   const studioPlane = new THREE.Mesh(studioPlaneGeo, studioPlaneMat);
   studioPlane.rotation.x = -Math.PI / 2;
-  studioPlane.position.y = -0.075;
+  studioPlane.position.y = -0.082;
   studioPlane.receiveShadow = true;
   floorGroup.add(studioPlane);
 
-  return floorGroup;
+  const setRedRingsLevel = (level: number) => {
+    const clamped = Math.max(0, Math.min(1, level));
+    redRimMat.color.copy(unlitRedColor).lerp(litRedColor, clamped);
+    redRimMat.emissiveIntensity = clamped * 1.05;
+    redFloorGlowMat.uniforms.uIntensity.value = clamped;
+    redDeckGlowMat.uniforms.uIntensity.value = clamped;
+  };
+
+  return { floorGroup, setRedRingsLevel };
 }
 
 /**
@@ -232,15 +305,7 @@ function computeVisibleBox(root: THREE.Object3D): THREE.Box3 {
 
 /**
  * Prepares the loaded Suzuki Hayabusa GSX1300R GLB model for luxury studio rendering:
- * 1. Respects alpha=0 transparent wheel-motion meshes (`motion`, `tire_motion`) by disabling
- *    rendering, depthWrite, and shadow casting so no transparent ghost geometry appears.
- * 2. Disables the 4 game-engine floating light-flare billboard meshes (`lights_*_glows` / `Material.005`)
- *    whose RGB black-background flare sprites lacked alpha blending and protruded 0.45m past the nose
- *    as opaque white polygonal artifacts (genuine headlight & taillight housings remain untouched).
- * 3. Gives the UV-(0,0) windscreen (`glasses_glass_chassis`) clean smoked reflective polycarbonate glass.
- * 4. Preserves 100% of genuine motorcycle geometry and all original textures while tuning PBR metallic,
- *    graphite, chrome exhaust, and tyre finishes.
- * 5. Auto-aligns front wheel (`Wheel_F`) to +Z, centers accurately, and rests tyres cleanly on y=0.
+ * preserves 100% of genuine motorcycle geometry and original textures while tuning PBR finishes.
  */
 export function normalizeMotorcycleModel(
   root: THREE.Object3D,
@@ -252,7 +317,6 @@ export function normalizeMotorcycleModel(
   root.traverse((obj) => {
     const nameLower = (obj.name || "").toLowerCase();
 
-    // 1. Hide spinning-wheel motion-blur duplicate groups (motion / tire_motion)
     if (nameLower.includes("motion")) {
       obj.visible = false;
       obj.castShadow = false;
@@ -260,9 +324,6 @@ export function normalizeMotorcycleModel(
       return;
     }
 
-    // 2. Hide non-physical floating light-flare billboard/cone meshes (`lights_*_glows`)
-    //    which use an opaque RGB black-background flare sheet (Material.005) and cause
-    //    large white polygonal artifacts protruding in front of the headlight.
     if (nameLower.includes("_glows") || nameLower.startsWith("lights_")) {
       obj.visible = false;
       obj.castShadow = false;
@@ -275,7 +336,6 @@ export function normalizeMotorcycleModel(
     const srcMat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
     const matNameLower = (srcMat?.name || "").toLowerCase();
 
-    // Respect alpha=0 BLEND materials (`motion`, `tire_motion`) and `Material.005` glow sprites
     if (
       matNameLower.includes("motion") ||
       matNameLower === "material.005" ||
@@ -307,7 +367,6 @@ export function normalizeMotorcycleModel(
       srcMat instanceof THREE.MeshStandardMaterial ||
       srcMat instanceof THREE.MeshPhysicalMaterial
     ) {
-      // 3. Dedicated clean smoked polycarbonate glass for windscreen (whose UVs are all 0,0)
       if (nameLower.includes("glass")) {
         obj.castShadow = false;
         obj.material = new THREE.MeshPhysicalMaterial({
@@ -321,46 +380,38 @@ export function normalizeMotorcycleModel(
           opacity: 0.52,
           depthWrite: false,
           side: THREE.DoubleSide,
-          envMapIntensity: 2.2,
+          envMapIntensity: 2.1,
         });
         return;
       }
 
-      // Clone per mesh so each component gets tailored PBR reflection while preserving original textures
       const mat = srcMat.clone();
 
       if (nameLower.includes("exhaust") || nameLower.includes("crome")) {
-        // Brushed chrome / metallic silver exhaust canisters (controlled realistic sheen)
         mat.color = new THREE.Color(0xcfcfd4);
         mat.metalness = 0.84;
         mat.roughness = 0.25;
-        mat.envMapIntensity = 1.25;
+        mat.envMapIntensity = 1.2;
       } else if (nameLower.includes("tyre") || nameLower.includes("tire")) {
-        // Realistic matte dark rubber tyres (preserving sidewall & tread texture)
         mat.metalness = 0.04;
         mat.roughness = 0.82;
         mat.envMapIntensity = 0.55;
       } else if (nameLower.includes("licenseplate")) {
-        // Deep matte obsidian bracket
         mat.color = new THREE.Color(0x141416);
         mat.metalness = 0.22;
         mat.roughness = 0.55;
       } else if (nameLower.includes("mate_plastic")) {
-        // Satin deep graphite inner trim, mirrors & seat
         mat.metalness = 0.12;
         mat.roughness = 0.58;
         mat.envMapIntensity = 0.8;
       } else if (nameLower.includes("rims") || nameLower.includes("details")) {
-        // Machined metallic silver / steel rims, drilled brake discs, chain & mechanical details
         mat.metalness = 0.68;
         mat.roughness = 0.32;
         mat.envMapIntensity = 1.15;
       } else {
-        // Primary painted Hayabusa fairing & tank bodywork (preserves authentic silver/black/red
-        // textures with natural diffuse response and controlled highlights — zero glow/blowout)
         mat.metalness = 0.34;
         mat.roughness = 0.31;
-        mat.envMapIntensity = 1.05;
+        mat.envMapIntensity = 1.0;
         if (mat instanceof THREE.MeshPhysicalMaterial) {
           mat.clearcoat = 0.55;
           mat.clearcoatRoughness = 0.18;
@@ -372,7 +423,6 @@ export function normalizeMotorcycleModel(
     }
   });
 
-  // 4. Align longest horizontal axis along Z and ensure Front Wheel faces +Z
   root.updateMatrixWorld(true);
   const initialBox = computeVisibleBox(root);
   const initialSize = new THREE.Vector3();
@@ -396,7 +446,6 @@ export function normalizeMotorcycleModel(
     }
   }
 
-  // 5. Scale cleanly to real-world showroom proportions and ground tyres on y = 0
   const alignedBox = computeVisibleBox(root);
   const size = new THREE.Vector3();
   alignedBox.getSize(size);

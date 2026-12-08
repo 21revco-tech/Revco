@@ -1,0 +1,181 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum BikeStatus {
+  DRAFT
+  PUBLISHED
+  UNPUBLISHED
+}
+
+enum AvailabilityStatus {
+  available
+  reserved
+  sold
+}
+
+enum SellEnquiryStatus {
+  NEW
+  UNDER_REVIEW
+  CONTACTED
+  ACCEPTED
+  REJECTED
+}
+
+model Admin {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  full_name     String   @default("REVCO Concierge Admin")
+  password_hash String
+  role          String   @default("super_admin")
+  is_active     Boolean  @default(true)
+  created_at    DateTime @default(now())
+
+  @@map("admin")
+}
+
+model Bike {
+  id                        String             @id @default(uuid())
+  slug                      String             @unique
+  brand                     String
+  model                     String
+  manufacturing_year        Int
+  registration_year         Int?
+  engine_capacity           Int
+  kilometres_driven         Int
+  fuel_type                 String             @default("Petrol")
+  transmission              String             @default("6-Speed Manual")
+  previous_owners           Int                @default(1)
+  registration_location     String             @default("")
+  registration_number       String             @default("")
+  colour                    String             @default("")
+  asking_price              Int
+  insurance_validity        String             @default("")
+  condition                 String
+  service_history           String             @default("")
+  additional_specifications String             @default("")
+  description               String
+  primary_image             String             @default("")
+  status                    BikeStatus         @default(DRAFT)
+  availability_status       AvailabilityStatus @default(available)
+  is_featured               Boolean            @default(false)
+  created_at                DateTime           @default(now())
+  updated_at                DateTime           @updatedAt
+  images                    BikeImage[]
+
+  @@index([status, created_at(sort: Desc)])
+  @@index([brand])
+  @@map("bikes")
+}
+
+model BikeImage {
+  id         String   @id @default(uuid())
+  bike_id    String
+  image_url  String
+  alt_text   String   @default("")
+  sort_order Int      @default(0)
+  is_primary Boolean  @default(false)
+  created_at DateTime @default(now())
+  bike       Bike     @relation(fields: [bike_id], references: [id], onDelete: Cascade)
+
+  @@index([bike_id, sort_order])
+  @@map("bike_images")
+}
+
+model SellBikeEnquiry {
+  id                       String            @id @default(uuid())
+  reference_code           String            @unique
+  customer_name            String
+  email                    String
+  mobile_number            String
+  alternate_number         String            @default("")
+  city                     String
+  state                    String            @default("")
+  address                  String            @default("")
+  preferred_contact_method String            @default("Phone Call")
+  best_time_to_contact     String            @default("")
+  brand                    String
+  model                    String
+  manufacturing_year       Int
+  registration_year        Int?
+  engine_capacity          Int
+  kilometres_driven        Int
+  fuel_type                String            @default("Petrol")
+  transmission             String            @default("6-Speed Manual")
+  previous_owners          Int               @default(1)
+  registration_number      String            @default("")
+  expected_price           Int
+  insurance_validity       String            @default("")
+  condition                String
+  description              String
+  status                   SellEnquiryStatus @default(NEW)
+  internal_notes           String            @default("")
+  created_at               DateTime          @default(now())
+  updated_at               DateTime          @updatedAt
+  images                   EnquiryImage[]
+
+  @@index([status, created_at(sort: Desc)])
+  @@map("sell_bike_enquiries")
+}
+
+model EnquiryImage {
+  id         String          @id @default(uuid())
+  enquiry_id String
+  image_url  String
+  created_at DateTime        @default(now())
+  enquiry    SellBikeEnquiry @relation(fields: [enquiry_id], references: [id], onDelete: Cascade)
+
+  @@index([enquiry_id])
+  @@map("enquiry_images")
+}
+
+model CustomerEnquiry {
+  id               String   @id @default(uuid())
+  motorcycle_id    String?
+  motorcycle_label String   @default("General Showroom Enquiry")
+  customer_name    String
+  phone            String
+  email            String
+  message          String
+  source           String   @default("bike_detail")
+  status           String   @default("new")
+  internal_notes   String   @default("")
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+
+  @@map("customer_enquiries")
+}
+
+model TestRideRequest {
+  id                String   @id @default(uuid())
+  motorcycle_id     String?
+  motorcycle_label  String
+  customer_name     String
+  phone             String
+  email             String
+  preferred_date    String
+  preferred_time    String   @default("")
+  riding_experience String   @default("")
+  notes             String   @default("")
+  status            String   @default("pending")
+  internal_notes    String   @default("")
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
+
+  @@map("test_ride_requests")
+}
+
+model MediaAsset {
+  id           String   @id @default(uuid())
+  filename     String   @unique
+  content_type String
+  data         Bytes
+  created_at   DateTime @default(now())
+
+  @@map("media_assets")
+}

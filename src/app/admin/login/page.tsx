@@ -71,6 +71,7 @@ export default function AdminLoginPage() {
             <input
               id="admin-email"
               required
+              suppressHydrationWarning
               type="email"
               autoComplete="email"
               value={email}
@@ -90,6 +91,7 @@ export default function AdminLoginPage() {
             <input
               id="admin-password"
               required
+              suppressHydrationWarning
               type="password"
               autoComplete="current-password"
               value={password}
@@ -107,6 +109,7 @@ export default function AdminLoginPage() {
 
           <button
             type="submit"
+            suppressHydrationWarning
             disabled={submitting}
             className="flex w-full items-center justify-center gap-2.5 bg-white py-4 text-xs font-semibold uppercase tracking-[0.22em] text-[#111111] transition-colors hover:bg-[#D7192D] hover:text-white disabled:opacity-50 cursor-pointer"
           >

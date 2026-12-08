@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
+import { getRepo } from "@/lib/db";
 import { getSupabaseAdminClient, isSupabaseConfigured } from "@/lib/db/supabase";
 
 const ALLOWED_MIME_TYPES: Record<string, string> = {
@@ -28,6 +29,49 @@ function hasValidImageMagicBytes(buf: Buffer, mime: string): boolean {
   return false;
 }
 
+function isCloudinaryConfigured(): boolean {
+  return Boolean(
+    process.env.CLOUDINARY_CLOUD_NAME &&
+      process.env.CLOUDINARY_API_KEY &&
+      process.env.CLOUDINARY_API_SECRET
+  );
+}
+
+async function uploadToCloudinary(
+  buffer: Buffer,
+  mimeType: string,
+  folder: string,
+  publicId: string
+): Promise<string> {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME!;
+  const apiKey = process.env.CLOUDINARY_API_KEY!;
+  const apiSecret = process.env.CLOUDINARY_API_SECRET!;
+  const timestamp = Math.floor(Date.now() / 1000);
+  const folderPath = `revco/${folder}`;
+
+  const paramsToSign = `folder=${folderPath}&public_id=${publicId}&timestamp=${timestamp}${apiSecret}`;
+  const signature = crypto.createHash("sha1").update(paramsToSign).digest("hex");
+
+  const body = new FormData();
+  const dataUri = `data:${mimeType};base64,${buffer.toString("base64")}`;
+  body.append("file", dataUri);
+  body.append("folder", folderPath);
+  body.append("public_id", publicId);
+  body.append("timestamp", String(timestamp));
+  body.append("api_key", apiKey);
+  body.append("signature", signature);
+
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+    method: "POST",
+    body,
+  });
+  const json = (await res.json()) as { secure_url?: string; error?: { message?: string } };
+  if (!res.ok || !json.secure_url) {
+    throw new Error(json.error?.message || "Cloudinary upload failed");
+  }
+  return json.secure_url;
+}
+
 export async function saveUploadedImage(
   file: File,
   folder: "motorcycles" | "submissions"
@@ -47,7 +91,13 @@ export async function saveUploadedImage(
     throw new Error("Invalid image file signature detected.");
   }
 
-  const safeFilename = `${folder}-${Date.now()}-${crypto.randomBytes(6).toString("hex")}${ext}`;
+  const baseId = `${folder}-${Date.now()}-${crypto.randomBytes(6).toString("hex")}`;
+  const safeFilename = `${baseId}${ext}`;
+
+  if (isCloudinaryConfigured()) {
+    const secureUrl = await uploadToCloudinary(buffer, file.type, folder, baseId);
+    return { url: secureUrl, filename: safeFilename };
+  }
 
   if (isSupabaseConfigured()) {
     const supabase = getSupabaseAdminClient();
@@ -65,9 +115,17 @@ export async function saveUploadedImage(
     return { url: data.publicUrl, filename: safeFilename };
   }
 
-  const uploadsDir = path.join(process.cwd(), "public", "uploads");
-  await fs.mkdir(uploadsDir, { recursive: true });
-  await fs.writeFile(path.join(uploadsDir, safeFilename), buffer);
+  // Persist image binary in SQL database so URLs survive restarts/ephemeral filesystems
+  const repo = getRepo();
+  await repo.saveMediaAsset(safeFilename, file.type, buffer);
+
+  try {
+    const uploadsDir = path.join(process.cwd(), "public", "uploads");
+    await fs.mkdir(uploadsDir, { recursive: true });
+    await fs.writeFile(path.join(uploadsDir, safeFilename), buffer);
+  } catch {
+    // Ignore read-only filesystem errors; SQL media_assets serves the file reliably
+  }
 
   return {
     url: `/api/uploads/${safeFilename}`,

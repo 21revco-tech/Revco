@@ -96,6 +96,7 @@ export function ContactForm() {
         <label className={labelClass}>Full Name *</label>
         <input
           required
+          suppressHydrationWarning
           type="text"
           value={form.customer_name}
           onChange={(e) => setForm({ ...form, customer_name: e.target.value })}
@@ -108,6 +109,7 @@ export function ContactForm() {
           <label className={labelClass}>Phone Number *</label>
           <input
             required
+            suppressHydrationWarning
             type="tel"
             value={form.phone}
             onChange={(e) => setForm({ ...form, phone: e.target.value })}
@@ -118,6 +120,7 @@ export function ContactForm() {
           <label className={labelClass}>Email Address *</label>
           <input
             required
+            suppressHydrationWarning
             type="email"
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
@@ -129,6 +132,7 @@ export function ContactForm() {
       <div>
         <label className={labelClass}>Topic</label>
         <select
+          suppressHydrationWarning
           value={form.subject}
           onChange={(e) => setForm({ ...form, subject: e.target.value })}
           className={inputClass}
@@ -144,6 +148,7 @@ export function ContactForm() {
         <label className={labelClass}>Message *</label>
         <textarea
           required
+          suppressHydrationWarning
           rows={4}
           value={form.message}
           onChange={(e) => setForm({ ...form, message: e.target.value })}
@@ -156,6 +161,7 @@ export function ContactForm() {
 
       <button
         type="submit"
+        suppressHydrationWarning
         disabled={submitting}
         className="w-full bg-white py-4 font-mono text-xs font-semibold uppercase tracking-[0.22em] text-[#0A0A0A] transition-colors hover:bg-[#D7192D] hover:text-white disabled:opacity-50 cursor-pointer"
       >

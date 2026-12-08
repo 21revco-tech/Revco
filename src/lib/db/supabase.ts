@@ -86,6 +86,15 @@ export const supabaseRepo = {
     return data as AdminUser;
   },
 
+  async countPublishedMotorcycles(): Promise<number> {
+    const client = getSupabaseAnonClient();
+    const { count } = await client
+      .from("motorcycles")
+      .select("id", { count: "exact", head: true })
+      .eq("is_published", true);
+    return count || 0;
+  },
+
   async listMotorcycles(filters: MotorcycleFilters = {}): Promise<Motorcycle[]> {
     const client = filters.includeUnpublished
       ? getSupabaseAdminClient()
@@ -166,30 +175,57 @@ export const supabaseRepo = {
     brand: string;
     model: string;
     year: number;
+    registration_year?: number | null;
     engine_cc: number;
     kilometres: number;
+    fuel_type?: string;
+    transmission?: string;
     owners: number;
-    registration_number: string;
-    registration_state: string;
-    colour: string;
+    registration_number?: string;
+    registration_state?: string;
+    registration_location?: string;
+    colour?: string;
     condition: string;
     asking_price: number;
+    insurance_validity?: string;
+    service_history?: string;
+    additional_specifications?: string;
     description: string;
-    inspection_status: string;
-    inspection_notes: string;
+    primary_image?: string;
+    inspection_status?: string;
+    inspection_notes?: string;
     availability_status: AvailabilityStatus;
-    is_published: boolean;
-    is_featured: boolean;
+    status?: "DRAFT" | "PUBLISHED" | "UNPUBLISHED";
+    is_published?: boolean;
+    is_featured?: boolean;
     images: Array<{ url: string; alt_text?: string; sort_order?: number; is_primary?: boolean }>;
   }): Promise<Motorcycle> {
     const admin = getSupabaseAdminClient();
     const suffix = crypto.randomBytes(2).toString("hex");
     const slug = slugifyBike(input.year, input.brand, input.model, suffix);
-    const { images, ...bikeFields } = input;
+    const {
+      images,
+      registration_year: _ry,
+      fuel_type: _ft,
+      transmission: _tr,
+      registration_location,
+      insurance_validity: _iv,
+      service_history: _sh,
+      additional_specifications: _as,
+      primary_image: _pi,
+      status,
+      ...bikeFields
+    } = input;
+    const isPublished = status ? status === "PUBLISHED" : Boolean(input.is_published);
 
     const { data, error } = await admin
       .from("motorcycles")
-      .insert({ ...bikeFields, slug })
+      .insert({
+        ...bikeFields,
+        registration_state: registration_location || input.registration_state || "",
+        is_published: isPublished,
+        slug,
+      })
       .select("*")
       .single();
     if (error || !data) throw error || new Error("Insert failed");
@@ -266,18 +302,29 @@ export const supabaseRepo = {
   async createSellerSubmission(input: {
     seller_name: string;
     phone: string;
+    alternate_number?: string;
     email: string;
+    city?: string;
+    state?: string;
+    address?: string;
+    preferred_contact_method?: string;
+    best_time_to_contact?: string;
     brand: string;
     model: string;
     year: number;
+    registration_year?: number | null;
     engine_cc: number;
     kilometres: number;
+    fuel_type?: string;
+    transmission?: string;
     owners: number;
     expected_price: number;
-    registration_details: string;
+    registration_number?: string;
+    registration_details?: string;
+    insurance_validity?: string;
     condition: string;
-    description: string;
-    image_urls: string[];
+    description?: string;
+    image_urls?: string[];
   }): Promise<SellerSubmission> {
     const admin = getSupabaseAdminClient();
     const reference_code = `REV-${new Date().getFullYear()}-${crypto
@@ -286,7 +333,23 @@ export const supabaseRepo = {
       .toUpperCase()}`;
     const { data, error } = await admin
       .from("seller_submissions")
-      .insert({ ...input, reference_code })
+      .insert({
+        seller_name: input.seller_name,
+        phone: input.phone,
+        email: input.email,
+        brand: input.brand,
+        model: input.model,
+        year: input.year,
+        engine_cc: input.engine_cc,
+        kilometres: input.kilometres,
+        owners: input.owners,
+        expected_price: input.expected_price,
+        registration_details: input.registration_number || input.registration_details || "",
+        condition: input.condition,
+        description: input.description || "",
+        image_urls: input.image_urls || [],
+        reference_code,
+      })
       .select("*")
       .single();
     if (error || !data) throw error || new Error("Submission failed");
@@ -408,10 +471,18 @@ export const supabaseRepo = {
     return data as TestRideRequest | null;
   },
 
+  async saveMediaAsset(): Promise<void> {
+    // Handled via Supabase Storage bucket
+  },
+
+  async getMediaAsset(): Promise<{ contentType: string; data: Buffer } | null> {
+    return null;
+  },
+
   async getDashboardMetrics(): Promise<DashboardMetrics> {
     const admin = getSupabaseAdminClient();
     const [bikes, subs, enqs, rides] = await Promise.all([
-      admin.from("motorcycles").select("availability_status"),
+      admin.from("motorcycles").select("availability_status, is_published"),
       admin.from("seller_submissions").select("id", { count: "exact", head: true }),
       admin
         .from("customer_enquiries")
@@ -424,12 +495,17 @@ export const supabaseRepo = {
     ]);
 
     const bikeList = bikes.data || [];
+    const publishedCount = bikeList.filter((b) => b.is_published).length;
     return {
       totalMotorcycles: bikeList.length,
+      publishedMotorcycles: publishedCount,
+      draftMotorcycles: bikeList.length - publishedCount,
+      unpublishedMotorcycles: 0,
       availableMotorcycles: bikeList.filter((b) => b.availability_status === "available").length,
       reservedMotorcycles: bikeList.filter((b) => b.availability_status === "reserved").length,
       soldMotorcycles: bikeList.filter((b) => b.availability_status === "sold").length,
       totalSellerSubmissions: subs.count || 0,
+      newSellerSubmissions: subs.count || 0,
       newCustomerEnquiries: enqs.count || 0,
       pendingTestRideRequests: rides.count || 0,
     };

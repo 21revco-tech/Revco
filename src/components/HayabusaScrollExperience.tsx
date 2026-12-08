@@ -3,11 +3,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { AlertTriangle, ArrowRight, Move3d, RotateCw } from "lucide-react";
-import type Lenis from "lenis";
-import { CAMERA_PRESETS, type CameraPresetId } from "@/lib/hayabusa-camera";
+import { AlertTriangle, ArrowRight } from "lucide-react";
 import type { Hayabusa3DStageHandle, Stage3DStatus } from "./Hayabusa3DStage";
 import { RevcoLogo } from "./RevcoLogo";
 
@@ -65,19 +64,11 @@ export const HAYABUSA_SCENES: HayabusaScene[] = [
   },
 ];
 
-const PRESET_ORDER: CameraPresetId[] = [
-  "front",
-  "front34",
-  "side",
-  "rear34",
-  "rear",
-  "closeup",
-];
-
 const HAYABUSA_MODEL_URL =
   process.env.NEXT_PUBLIC_HAYABUSA_MODEL_URL || "/models/hayabusa.glb";
 
 export function HayabusaScrollExperience() {
+  const router = useRouter();
   const sectionRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const stage3DRef = useRef<Hayabusa3DStageHandle | null>(null);
@@ -87,8 +78,7 @@ export function HayabusaScrollExperience() {
   const [stageStatus, setStageStatus] = useState<Stage3DStatus>("loading");
   const [loadProgress, setLoadProgress] = useState<number>(0);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [interactive3D, setInteractive3D] = useState(false);
-  const [activePreset, setActivePreset] = useState<CameraPresetId>("front34");
+  const [exploreLoading, setExploreLoading] = useState(false);
 
   const handle3DStatus = useCallback(
     (status: Stage3DStatus, meta?: { progress?: number; error?: string }) => {
@@ -99,21 +89,6 @@ export function HayabusaScrollExperience() {
     },
     []
   );
-
-  const handleToggleInteractive = () => {
-    const next = !interactive3D;
-    setInteractive3D(next);
-    stage3DRef.current?.setInteractiveMode(next);
-  };
-
-  const handleSelectPreset = (preset: CameraPresetId) => {
-    setActivePreset(preset);
-    if (!interactive3D) {
-      setInteractive3D(true);
-      stage3DRef.current?.setInteractiveMode(true);
-    }
-    stage3DRef.current?.animateToPreset(preset);
-  };
 
   useEffect(() => {
     const mm = gsap.matchMedia();
@@ -134,6 +109,8 @@ export function HayabusaScrollExperience() {
             y: idx === 0 ? 0 : 28,
             force3D: true,
             pointerEvents: idx === 0 ? "auto" : "none",
+            visibility: idx === 0 ? "visible" : "hidden",
+            zIndex: idx === 0 ? 10 : 0,
           });
         }
         if (dotEl) {
@@ -183,6 +160,12 @@ export function HayabusaScrollExperience() {
               dot.style.backgroundColor = isAct ? "#D7192D" : "rgba(165,165,165,0.35)";
               dot.style.transform = `scaleX(${isAct ? 1 : 0.45})`;
             });
+            textRefs.current.forEach((txtEl, idx) => {
+              if (!txtEl) return;
+              const isAct = idx === activeIdx;
+              txtEl.style.pointerEvents = isAct ? "auto" : "none";
+              txtEl.style.zIndex = isAct ? "10" : "0";
+            });
           },
         },
       });
@@ -199,6 +182,8 @@ export function HayabusaScrollExperience() {
               opacity: 0,
               y: -22,
               pointerEvents: "none",
+              visibility: "hidden",
+              zIndex: 0,
               duration: 0.42,
               ease: "sine.in",
               force3D: true,
@@ -210,11 +195,13 @@ export function HayabusaScrollExperience() {
         if (nextTxt) {
           tl.fromTo(
             nextTxt,
-            { opacity: 0, y: 26, pointerEvents: "none", force3D: true },
+            { opacity: 0, y: 26, pointerEvents: "none", visibility: "hidden", zIndex: 0, force3D: true },
             {
               opacity: 1,
               y: 0,
               pointerEvents: "auto",
+              visibility: "visible",
+              zIndex: 10,
               duration: 0.56,
               ease: "sine.out",
               force3D: true,
@@ -232,14 +219,15 @@ export function HayabusaScrollExperience() {
     };
   }, []);
 
-  const scrollToPhilosophy = () => {
-    const target = document.getElementById("philosophy");
-    if (!target) return;
-    const lenis = (window as unknown as { __revcoLenis?: Lenis }).__revcoLenis;
-    if (lenis) {
-      lenis.scrollTo(target, { duration: 1.05 });
-    } else {
-      target.scrollIntoView({ behavior: "smooth" });
+  const handleExploreRevco = async () => {
+    setExploreLoading(true);
+    try {
+      await fetch("/api/inventory/status", { cache: "no-store" });
+    } catch {
+      // /inventory dynamically evaluates published bikes on the server
+    } finally {
+      setExploreLoading(false);
+      router.push("/inventory");
     }
   };
 
@@ -265,18 +253,15 @@ export function HayabusaScrollExperience() {
           }}
         />
 
-        {/* ONE PERSISTENT THREE.JS WEBGL CANVAS (Never unmounted during scroll) */}
-        <div
-          className={`absolute inset-0 z-10 ${
-            interactive3D
-              ? "pointer-events-auto cursor-grab active:cursor-grabbing"
-              : "pointer-events-none"
-          }`}
-        >
+        {/* ONE PERSISTENT THREE.JS WEBGL CANVAS (Always 360° interactive by default) */}
+        <div className="pointer-events-auto absolute inset-0 z-10 cursor-grab active:cursor-grabbing">
           <Hayabusa3DStage
             ref={stage3DRef}
             modelUrl={HAYABUSA_MODEL_URL}
             rightOffsetFraming
+            initialInteractive
+            enableZoom={false}
+            initialPreset="front34"
             onStatusChange={handle3DStatus}
             className="h-full w-full"
           />
@@ -318,52 +303,6 @@ export function HayabusaScrollExperience() {
           </div>
         )}
 
-        {/* INTERACTIVE 3D CAMERA CONTROLS (Shown once Hayabusa GLB is live) */}
-        {stageStatus === "ready" && (
-          <div className="pointer-events-auto absolute bottom-8 right-12 z-30 flex flex-wrap items-center gap-2">
-            {interactive3D && (
-              <div className="flex items-center border border-[#A5A5A5]/35 bg-[#1C1C1F]/90 backdrop-blur-md">
-                {PRESET_ORDER.map((presetId) => (
-                  <button
-                    key={presetId}
-                    type="button"
-                    onClick={() => handleSelectPreset(presetId)}
-                    className={`px-3 py-2 font-mono text-[10px] uppercase tracking-[0.18em] transition-colors cursor-pointer ${
-                      activePreset === presetId
-                        ? "bg-[#D7192D] text-white"
-                        : "text-[#A5A5A5] hover:text-white"
-                    }`}
-                  >
-                    {CAMERA_PRESETS[presetId].label}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={handleToggleInteractive}
-              className={`inline-flex items-center gap-2 border px-4 py-2 font-mono text-[10px] uppercase tracking-[0.2em] backdrop-blur-md transition-colors cursor-pointer ${
-                interactive3D
-                  ? "border-white bg-white text-[#0A0A0A]"
-                  : "border-[#A5A5A5]/45 bg-[#1C1C1F]/85 text-white hover:border-[#D7192D]"
-              }`}
-            >
-              {interactive3D ? (
-                <>
-                  <RotateCw className="h-3.5 w-3.5 text-[#D7192D]" />
-                  <span>Resume Scroll</span>
-                </>
-              ) : (
-                <>
-                  <Move3d className="h-3.5 w-3.5 text-[#D7192D]" />
-                  <span>360° Inspect</span>
-                </>
-              )}
-            </button>
-          </div>
-        )}
-
         {/* LEFT EDITORIAL STORYTELLING COLUMN (~42% width) */}
         <div className="pointer-events-none relative z-20 mx-auto flex h-full max-w-[1440px] items-center px-12">
           <div className="relative h-[500px] w-full max-w-[510px]">
@@ -375,10 +314,12 @@ export function HayabusaScrollExperience() {
                 }}
                 style={
                   idx === 0
-                    ? { opacity: 1, pointerEvents: "auto" }
+                    ? { opacity: 1, pointerEvents: "auto", visibility: "visible", zIndex: 10 }
                     : {
                         opacity: 0,
                         pointerEvents: "none",
+                        visibility: "hidden",
+                        zIndex: 0,
                         transform: "translate3d(0, 28px, 0)",
                       }
                 }
@@ -418,16 +359,18 @@ export function HayabusaScrollExperience() {
                     <div data-hero-stagger className="mt-9 flex items-center gap-4">
                       <button
                         type="button"
-                        onClick={scrollToPhilosophy}
-                        className="group pointer-events-auto inline-flex items-center gap-3 bg-white px-7 py-4 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#0A0A0A] transition-colors duration-300 hover:bg-[#D7192D] hover:text-white cursor-pointer"
+                        suppressHydrationWarning
+                        onClick={handleExploreRevco}
+                        disabled={exploreLoading}
+                        className="group inline-flex items-center gap-3 bg-white px-7 py-4 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#0A0A0A] transition-colors duration-300 hover:bg-[#D7192D] hover:text-white disabled:opacity-70 cursor-pointer"
                       >
-                        <span>Explore REVCO</span>
+                        <span>{exploreLoading ? "Checking Inventory..." : "Explore REVCO"}</span>
                         <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
                       </button>
 
                       <Link
                         href="/sell"
-                        className="pointer-events-auto inline-flex items-center gap-2.5 border border-[#A5A5A5]/55 bg-[#242424]/75 px-7 py-4 font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-white backdrop-blur-sm transition-colors duration-300 hover:border-white hover:bg-[#0A0A0A]"
+                        className="inline-flex items-center gap-2.5 border border-[#A5A5A5]/55 bg-[#242424]/75 px-7 py-4 font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-white backdrop-blur-sm transition-colors duration-300 hover:border-white hover:bg-[#0A0A0A]"
                       >
                         <span>Sell Your Bike</span>
                       </Link>
@@ -462,16 +405,16 @@ export function HayabusaScrollExperience() {
                       <div className="mt-9 flex items-center gap-4">
                         <Link
                           href="/contact"
-                          className="group pointer-events-auto inline-flex items-center gap-3 bg-white px-7 py-3.5 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#0A0A0A] transition-colors hover:bg-[#D7192D] hover:text-white"
+                          className="group inline-flex items-center gap-3 bg-white px-7 py-3.5 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#0A0A0A] transition-colors hover:bg-[#D7192D] hover:text-white"
                         >
                           <span>Contact REVCO</span>
                           <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
                         </Link>
                         <Link
                           href="/inventory"
-                          className="pointer-events-auto inline-flex items-center gap-2 border border-[#A5A5A5]/45 px-6 py-3.5 font-mono text-[11px] uppercase tracking-[0.22em] text-white transition-colors hover:border-white"
+                          className="inline-flex items-center gap-2 border border-[#A5A5A5]/45 px-6 py-3.5 font-mono text-[11px] uppercase tracking-[0.22em] text-white transition-colors hover:border-white"
                         >
-                          <span>Coming Soon</span>
+                          <span>Explore Inventory</span>
                         </Link>
                       </div>
                     )}
@@ -511,6 +454,7 @@ export function HayabusaScrollExperience() {
               modelUrl={HAYABUSA_MODEL_URL}
               rightOffsetFraming={false}
               initialInteractive
+              enableZoom={false}
               initialPreset="front34"
               onStatusChange={handle3DStatus}
               className="h-full w-full"
@@ -546,10 +490,12 @@ export function HayabusaScrollExperience() {
             <div className="mt-7 flex flex-col gap-3 sm:flex-row">
               <button
                 type="button"
-                onClick={scrollToPhilosophy}
-                className="inline-flex items-center justify-center gap-2.5 bg-white px-6 py-4 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#0A0A0A] cursor-pointer"
+                suppressHydrationWarning
+                onClick={handleExploreRevco}
+                disabled={exploreLoading}
+                className="inline-flex items-center justify-center gap-2.5 bg-white px-6 py-4 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#0A0A0A] disabled:opacity-70 cursor-pointer"
               >
-                <span>Explore REVCO</span>
+                <span>{exploreLoading ? "Checking Inventory..." : "Explore REVCO"}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
               <Link

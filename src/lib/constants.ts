@@ -4,10 +4,13 @@ export const REVCO_BRAND = {
   subline: "Exceptional machines. Extraordinary journeys.",
   statement:
     "Connecting performance motorcycles buyers and sellers through our platform, featuring professionally inspected machines backed by reliability, transparency and confidence.",
+  philosophyMessage:
+    "At REVCO, we believe a superbike is more than just a machine. It represents engineering, passion and performance.\nOur goal is to make buying and selling pre-owned superbikes a transparent, reliable and premium experience.\nEvery bike is carefully reviewed to help our customers make confident decisions.",
   website: "www.revco.in",
   websiteUrl: "https://www.revco.in",
-  instagramHandle: "@RevCo.In",
-  instagramUrl: "https://www.instagram.com/RevCo.In/",
+  email: "21rev.co@gmail.com",
+  instagramHandle: "@revco26",
+  instagramUrl: "https://www.instagram.com/revco26/",
   phones: [
     { display: "+91 97014 59085", tel: "+919701459085", whatsapp: "919701459085" },
     { display: "+91 75696 57901", tel: "+917569657901", whatsapp: "917569657901" },
@@ -19,7 +22,8 @@ export const REVCO_BRAND = {
     pureWhite: "#FFFFFF",
     metallicSilver: "#A5A5A5",
     deepBlack: "#111111",
-    racingRed: "#D7192D",
+    charcoalGrey: "#1C1C1C",
+    racingRed: "#E31837",
   },
 } as const;
 
@@ -46,6 +50,22 @@ export const CONDITION_OPTIONS = [
   "Good — Mechanically Sound",
 ] as const;
 
+export const FUEL_TYPE_OPTIONS = ["Petrol", "Electric", "Hybrid"] as const;
+
+export const TRANSMISSION_OPTIONS = [
+  "6-Speed Manual",
+  "6-Speed Manual with Quickshifter",
+  "6-Speed Seamless / DCT",
+  "5-Speed Manual",
+  "Automatic / Direct Drive",
+] as const;
+
+export const PREFERRED_CONTACT_METHODS = [
+  "Phone Call",
+  "WhatsApp",
+  "Email",
+] as const;
+
 export const INSPECTION_STATUS_OPTIONS = [
   "Pending Admin Record",
   "Inspection Scheduled",
@@ -66,7 +86,9 @@ export function formatNumber(num: number): string {
 }
 
 export function buildWhatsAppLink(message: string, phone: string = REVCO_BRAND.primaryWhatsapp): string {
-  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+  const digits = phone.replace(/[^0-9]/g, "");
+  const normalized = digits.length === 10 ? `91${digits}` : digits;
+  return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
 }
 
 export function buildBikeWhatsAppLink(brand: string, model: string, year: number, askingPrice?: number): string {

@@ -29,12 +29,13 @@ export function AvailabilityBadge({ status }: { status: AvailabilityStatus }) {
 
 export function BikeCard({
   bike,
-  theme = "light",
+  theme = "dark",
 }: {
   bike: Motorcycle;
   theme?: "light" | "dark";
 }) {
   const primaryImage =
+    bike.primary_image ||
     bike.images.find((i) => i.is_primary)?.url ||
     bike.images[0]?.url ||
     "/images/bike-hayabusa-1.jpg";
@@ -44,7 +45,7 @@ export function BikeCard({
     <article
       className={`group relative flex flex-col border transition-all duration-500 ${
         theme === "dark"
-          ? "border-white/10 bg-[#161618] text-white hover:border-[#A5A5A5]/45"
+          ? "border-[#A5A5A5]/25 bg-[#1C1C1C] text-white hover:border-[#E31837]"
           : "border-[#A5A5A5]/30 bg-white text-[#111111] hover:border-[#111111] hover:shadow-[0_24px_60px_rgba(17,17,17,0.09)]"
       }`}
     >

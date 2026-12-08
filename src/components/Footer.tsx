@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { Box, Globe, Instagram, Phone, Shield } from "lucide-react";
+import { Box, Globe, Instagram, Mail, Phone, Shield } from "lucide-react";
 import { REVCO_BRAND } from "@/lib/constants";
 import { RevcoLogo, RevcoMonogram } from "./RevcoLogo";
 
@@ -47,7 +47,7 @@ export function Footer() {
                   href="/inventory"
                   className="text-[#D2D2D5] transition-colors hover:text-white"
                 >
-                  Inventory (Coming Soon)
+                  Inventory
                 </Link>
               </li>
               <li>
@@ -72,6 +72,13 @@ export function Footer() {
               >
                 <Globe className="h-4 w-4 text-[#A5A5A5]" />
                 <span>{REVCO_BRAND.website}</span>
+              </a>
+              <a
+                href={`mailto:${REVCO_BRAND.email}`}
+                className="flex items-center gap-3 transition-colors hover:text-white"
+              >
+                <Mail className="h-4 w-4 text-[#D7192D]" />
+                <span>{REVCO_BRAND.email}</span>
               </a>
               <a
                 href={REVCO_BRAND.instagramUrl}
