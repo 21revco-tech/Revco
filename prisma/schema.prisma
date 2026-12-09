@@ -150,32 +150,3 @@ model CustomerEnquiry {
 
   @@map("customer_enquiries")
 }
-
-model TestRideRequest {
-  id                String   @id @default(uuid())
-  motorcycle_id     String?
-  motorcycle_label  String
-  customer_name     String
-  phone             String
-  email             String
-  preferred_date    String
-  preferred_time    String   @default("")
-  riding_experience String   @default("")
-  notes             String   @default("")
-  status            String   @default("pending")
-  internal_notes    String   @default("")
-  created_at        DateTime @default(now())
-  updated_at        DateTime @updatedAt
-
-  @@map("test_ride_requests")
-}
-
-model MediaAsset {
-  id           String   @id @default(uuid())
-  filename     String   @unique
-  content_type String
-  data         Bytes
-  created_at   DateTime @default(now())
-
-  @@map("media_assets")
-}

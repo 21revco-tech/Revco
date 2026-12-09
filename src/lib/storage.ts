@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
-import { getRepo } from "@/lib/db";
+import { isPrismaConfigured } from "@/lib/db/prisma";
 import { getSupabaseAdminClient, isSupabaseConfigured } from "@/lib/db/supabase";
 
 const ALLOWED_MIME_TYPES: Record<string, string> = {
@@ -137,17 +137,16 @@ export async function saveUploadedImage(
     return { url: data.publicUrl, filename: safeFilename };
   }
 
-  // Persist image binary in SQL database so URLs survive restarts/ephemeral filesystems
-  const repo = getRepo();
-  await repo.saveMediaAsset(safeFilename, file.type, buffer);
-
-  try {
-    const uploadsDir = path.join(process.cwd(), "public", "uploads");
-    await fs.mkdir(uploadsDir, { recursive: true });
-    await fs.writeFile(path.join(uploadsDir, safeFilename), buffer);
-  } catch {
-    // Ignore read-only filesystem errors; SQL media_assets serves the file reliably
+  if (isPrismaConfigured()) {
+    throw new Error(
+      "Cloudinary configuration is required (CLOUDINARY_URL or CLOUDINARY_*). Images are stored in Cloudinary and are never written to the Neon database."
+    );
   }
+
+  // Local development disk fallback (only when Neon/Prisma and Supabase are not active)
+  const uploadsDir = path.join(process.cwd(), "public", "uploads");
+  await fs.mkdir(uploadsDir, { recursive: true });
+  await fs.writeFile(path.join(uploadsDir, safeFilename), buffer);
 
   return {
     url: `/api/uploads/${safeFilename}`,

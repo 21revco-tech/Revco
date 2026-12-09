@@ -12,8 +12,6 @@ import type {
   PreferredContactMethod,
   SellerSubmission,
   SubmissionStatus,
-  TestRideRequest,
-  TestRideStatus,
 } from "@/types/revco";
 import { slugifyBike } from "@/lib/constants";
 import { hashPassword, verifyPassword } from "@/lib/password";
@@ -669,83 +667,6 @@ export const prismaRepo = {
     };
   },
 
-  // ---------------- TEST RIDE REQUESTS ----------------
-  async createTestRideRequest(input: {
-    motorcycle_id: string | null;
-    motorcycle_label: string;
-    customer_name: string;
-    phone: string;
-    email: string;
-    preferred_date: string;
-    preferred_time: string;
-    riding_experience: string;
-    notes: string;
-  }): Promise<TestRideRequest> {
-    const prisma = getPrismaClient();
-    const row = await prisma.testRideRequest.create({
-      data: {
-        ...input,
-        status: "pending",
-      },
-    });
-    return {
-      ...row,
-      status: row.status as TestRideStatus,
-      created_at: row.created_at.toISOString(),
-      updated_at: row.updated_at.toISOString(),
-    };
-  },
-
-  async listTestRideRequests(): Promise<TestRideRequest[]> {
-    const prisma = getPrismaClient();
-    const rows = await prisma.testRideRequest.findMany({ orderBy: { created_at: "desc" } });
-    return rows.map((row) => ({
-      ...row,
-      status: row.status as TestRideStatus,
-      created_at: row.created_at.toISOString(),
-      updated_at: row.updated_at.toISOString(),
-    }));
-  },
-
-  async updateTestRideRequest(
-    id: string,
-    patch: { status?: TestRideStatus; internal_notes?: string }
-  ): Promise<TestRideRequest | null> {
-    const prisma = getPrismaClient();
-    const existing = await prisma.testRideRequest.findUnique({ where: { id } });
-    if (!existing) return null;
-    const row = await prisma.testRideRequest.update({
-      where: { id },
-      data: {
-        ...(patch.status !== undefined ? { status: patch.status } : {}),
-        ...(patch.internal_notes !== undefined ? { internal_notes: patch.internal_notes } : {}),
-      },
-    });
-    return {
-      ...row,
-      status: row.status as TestRideStatus,
-      created_at: row.created_at.toISOString(),
-      updated_at: row.updated_at.toISOString(),
-    };
-  },
-
-  // ---------------- MEDIA ASSETS (Persistent SQL fallback) ----------------
-  async saveMediaAsset(filename: string, contentType: string, data: Buffer): Promise<void> {
-    const prisma = getPrismaClient();
-    await prisma.mediaAsset.upsert({
-      where: { filename },
-      update: { content_type: contentType, data: new Uint8Array(data) },
-      create: { filename, content_type: contentType, data: new Uint8Array(data) },
-    });
-  },
-
-  async getMediaAsset(filename: string): Promise<{ contentType: string; data: Buffer } | null> {
-    const prisma = getPrismaClient();
-    const row = await prisma.mediaAsset.findUnique({ where: { filename } });
-    if (!row) return null;
-    return { contentType: row.content_type, data: Buffer.from(row.data) };
-  },
-
   // ---------------- DASHBOARD METRICS ----------------
   async getDashboardMetrics(): Promise<DashboardMetrics> {
     const prisma = getPrismaClient();
@@ -760,7 +681,6 @@ export const prismaRepo = {
       totalSellerSubmissions,
       newSellerSubmissions,
       newCustomerEnquiries,
-      pendingTestRideRequests,
     ] = await Promise.all([
       prisma.bike.count(),
       prisma.bike.count({ where: { status: "PUBLISHED" } }),
@@ -772,7 +692,6 @@ export const prismaRepo = {
       prisma.sellBikeEnquiry.count(),
       prisma.sellBikeEnquiry.count({ where: { status: "NEW" } }),
       prisma.customerEnquiry.count({ where: { status: "new" } }),
-      prisma.testRideRequest.count({ where: { status: "pending" } }),
     ]);
 
     return {
@@ -786,7 +705,6 @@ export const prismaRepo = {
       totalSellerSubmissions,
       newSellerSubmissions,
       newCustomerEnquiries,
-      pendingTestRideRequests,
     };
   },
 };

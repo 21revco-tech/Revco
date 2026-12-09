@@ -10,8 +10,6 @@ import type {
   MotorcycleFilters,
   SellerSubmission,
   SubmissionStatus,
-  TestRideRequest,
-  TestRideStatus,
 } from "@/types/revco";
 import { slugifyBike } from "@/lib/constants";
 
@@ -425,73 +423,15 @@ export const supabaseRepo = {
     return data as CustomerEnquiry | null;
   },
 
-  async createTestRideRequest(input: {
-    motorcycle_id: string | null;
-    motorcycle_label: string;
-    customer_name: string;
-    phone: string;
-    email: string;
-    preferred_date: string;
-    preferred_time: string;
-    riding_experience: string;
-    notes: string;
-  }): Promise<TestRideRequest> {
-    const admin = getSupabaseAdminClient();
-    const { data, error } = await admin
-      .from("test_ride_requests")
-      .insert(input)
-      .select("*")
-      .single();
-    if (error || !data) throw error || new Error("Test ride request failed");
-    return data as TestRideRequest;
-  },
-
-  async listTestRideRequests(): Promise<TestRideRequest[]> {
-    const admin = getSupabaseAdminClient();
-    const { data, error } = await admin
-      .from("test_ride_requests")
-      .select("*")
-      .order("created_at", { ascending: false });
-    if (error) throw error;
-    return (data || []) as TestRideRequest[];
-  },
-
-  async updateTestRideRequest(
-    id: string,
-    patch: { status?: TestRideStatus; internal_notes?: string }
-  ): Promise<TestRideRequest | null> {
-    const admin = getSupabaseAdminClient();
-    const { data, error } = await admin
-      .from("test_ride_requests")
-      .update(patch)
-      .eq("id", id)
-      .select("*")
-      .maybeSingle();
-    if (error) throw error;
-    return data as TestRideRequest | null;
-  },
-
-  async saveMediaAsset(): Promise<void> {
-    // Handled via Supabase Storage bucket
-  },
-
-  async getMediaAsset(): Promise<{ contentType: string; data: Buffer } | null> {
-    return null;
-  },
-
   async getDashboardMetrics(): Promise<DashboardMetrics> {
     const admin = getSupabaseAdminClient();
-    const [bikes, subs, enqs, rides] = await Promise.all([
+    const [bikes, subs, enqs] = await Promise.all([
       admin.from("motorcycles").select("availability_status, is_published"),
       admin.from("seller_submissions").select("id", { count: "exact", head: true }),
       admin
         .from("customer_enquiries")
         .select("id", { count: "exact", head: true })
         .eq("status", "new"),
-      admin
-        .from("test_ride_requests")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "pending"),
     ]);
 
     const bikeList = bikes.data || [];
@@ -507,7 +447,6 @@ export const supabaseRepo = {
       totalSellerSubmissions: subs.count || 0,
       newSellerSubmissions: subs.count || 0,
       newCustomerEnquiries: enqs.count || 0,
-      pendingTestRideRequests: rides.count || 0,
     };
   },
 };

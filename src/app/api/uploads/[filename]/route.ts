@@ -1,7 +1,6 @@
 import fs from "fs/promises";
 import path from "path";
 import { NextResponse } from "next/server";
-import { getRepo } from "@/lib/db";
 
 const MIME_BY_EXT: Record<string, string> = {
   ".jpg": "image/jpeg",
@@ -23,22 +22,6 @@ export async function GET(
   const contentType = MIME_BY_EXT[ext];
   if (!contentType) {
     return NextResponse.json({ error: "Unsupported media type" }, { status: 400 });
-  }
-
-  try {
-    const repo = getRepo();
-    const asset = await repo.getMediaAsset(filename);
-    if (asset) {
-      return new NextResponse(new Uint8Array(asset.data), {
-        status: 200,
-        headers: {
-          "Content-Type": asset.contentType || contentType,
-          "Cache-Control": "public, max-age=31536000, immutable",
-        },
-      });
-    }
-  } catch {
-    // Fall back to disk check below
   }
 
   const filePath = path.join(process.cwd(), "public", "uploads", filename);

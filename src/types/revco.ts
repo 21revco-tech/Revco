@@ -13,8 +13,6 @@ export type PreferredContactMethod = "Phone Call" | "WhatsApp" | "Email";
 
 export type EnquiryStatus = "new" | "contacted" | "in_progress" | "closed";
 
-export type TestRideStatus = "pending" | "confirmed" | "completed" | "cancelled";
-
 export interface MotorcycleImage {
   id: string;
   motorcycle_id: string;
@@ -108,23 +106,6 @@ export interface CustomerEnquiry {
   updated_at: string;
 }
 
-export interface TestRideRequest {
-  id: string;
-  motorcycle_id: string | null;
-  motorcycle_label: string;
-  customer_name: string;
-  phone: string;
-  email: string;
-  preferred_date: string;
-  preferred_time: string;
-  riding_experience: string;
-  notes: string;
-  status: TestRideStatus;
-  internal_notes: string;
-  created_at: string;
-  updated_at: string;
-}
-
 export interface AdminUser {
   id: string;
   email: string;
@@ -143,7 +124,6 @@ export interface DashboardMetrics {
   totalSellerSubmissions: number;
   newSellerSubmissions: number;
   newCustomerEnquiries: number;
-  pendingTestRideRequests: number;
 }
 
 export interface MotorcycleFilters {

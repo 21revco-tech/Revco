@@ -56,7 +56,7 @@ export default function AdminLoginPage() {
           <h1 className="mt-2 font-display text-2xl font-semibold">REVCO Admin Portal</h1>
           <p className="mt-2 text-xs leading-relaxed text-[#A5A5A5]">
             Sign in with your administrator credentials to manage superbike inventory, seller
-            submissions, enquiries, and private test ride appointments.
+            submissions, and buyer queries.
           </p>
         </div>
 

@@ -461,9 +461,8 @@ export function MotorcycleForm({ initial, onSaved, onCancel }: MotorcycleFormPro
               {images.map((img, idx) => (
                 <div
                   key={`${img.url}-${idx}`}
-                  className={`relative aspect-[4/3] overflow-hidden border bg-[#111111] ${
-                    img.is_primary ? "border-[#E31837] ring-1 ring-[#E31837]" : "border-[#A5A5A5]/35"
-                  }`}
+                  className={`relative aspect-[4/3] overflow-hidden border bg-[#111111] ${img.is_primary ? "border-[#E31837] ring-1 ring-[#E31837]" : "border-[#A5A5A5]/35"
+                    }`}
                 >
                   <img src={img.url} alt={img.alt_text} className="h-full w-full object-cover" />
                   <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-[#111111]/90 px-2 py-1.5 text-[10px] text-white">

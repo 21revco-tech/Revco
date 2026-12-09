@@ -4,6 +4,27 @@ export function sanitizeText(value: string): string {
   return value.replace(/[<>]/g, "").trim();
 }
 
+const safeImageUrlSchema = z
+  .string()
+  .min(1)
+  .max(1000)
+  .transform((v) => v.trim())
+  .refine(
+    (v) => !/^(data:|blob:)/i.test(v),
+    "Inline image data URIs cannot be stored in the database; upload images to Cloudinary first."
+  );
+
+const optionalSafeImageUrlSchema = z
+  .string()
+  .max(1000)
+  .optional()
+  .default("")
+  .transform((v) => v.trim())
+  .refine(
+    (v) => v === "" || !/^(data:|blob:)/i.test(v),
+    "Inline image data URIs cannot be stored in the database; upload images to Cloudinary first."
+  );
+
 export function isValidPhoneNumber(value: string): boolean {
   const digits = value.replace(/[^0-9]/g, "");
   return digits.length >= 10 && digits.length <= 15;
@@ -53,7 +74,7 @@ export const motorcycleInputSchema = z.object({
   service_history: z.string().max(2000).optional().default("").transform(sanitizeText),
   additional_specifications: z.string().max(2000).optional().default("").transform(sanitizeText),
   description: z.string().min(10, "Please provide a detailed description (min 10 characters)").max(5000).transform(sanitizeText),
-  primary_image: z.string().max(1000).optional().default("").transform(sanitizeText),
+  primary_image: optionalSafeImageUrlSchema,
   inspection_status: z.string().min(2).max(120).optional().default("Pending Admin Record").transform(sanitizeText),
   inspection_notes: z.string().max(2000).optional().default("").transform(sanitizeText),
   availability_status: z.enum(["available", "reserved", "sold"]).default("available"),
@@ -63,7 +84,7 @@ export const motorcycleInputSchema = z.object({
   images: z
     .array(
       z.object({
-        url: z.string().min(1),
+        url: safeImageUrlSchema,
         alt_text: z.string().max(200).optional().default(""),
         sort_order: z.number().int().min(0).optional().default(0),
         is_primary: z.boolean().optional().default(false),
@@ -101,7 +122,7 @@ export const sellerSubmissionSchema = z.object({
   insurance_validity: z.string().max(120).optional().default("").transform(sanitizeText),
   condition: z.string().min(2, "Bike condition is required").max(100).transform(sanitizeText),
   description: z.string().max(4000).optional().default("").transform(sanitizeText),
-  image_urls: z.array(z.string().min(1)).max(12).optional().default([]),
+  image_urls: z.array(safeImageUrlSchema).max(12).optional().default([]),
 });
 
 export const customerEnquirySchema = z.object({
@@ -112,18 +133,6 @@ export const customerEnquirySchema = z.object({
   email: z.string().trim().email("Valid email address is required").max(120),
   message: z.string().min(5, "Please enter a brief message").max(3000).transform(sanitizeText),
   source: z.enum(["bike_detail", "contact_page"]).optional().default("bike_detail"),
-});
-
-export const testRideSchema = z.object({
-  motorcycle_id: z.string().nullable().optional().default(null),
-  motorcycle_label: z.string().min(2).max(180).transform(sanitizeText),
-  customer_name: z.string().min(2, "Your name is required").max(100).transform(sanitizeText),
-  phone: requiredPhoneSchema,
-  email: z.string().trim().email("Valid email address is required").max(120),
-  preferred_date: z.string().min(4, "Preferred date is required").max(40).transform(sanitizeText),
-  preferred_time: z.string().max(40).optional().default("").transform(sanitizeText),
-  riding_experience: z.string().max(200).optional().default("").transform(sanitizeText),
-  notes: z.string().max(1500).optional().default("").transform(sanitizeText),
 });
 
 export const adminLoginSchema = z.object({

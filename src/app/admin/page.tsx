@@ -21,12 +21,11 @@ export default async function AdminPage() {
 
   try {
     const repo = getRepo();
-    const [metrics, motorcycles, submissions, enquiries, testRides] = await Promise.all([
+    const [metrics, motorcycles, submissions, enquiries] = await Promise.all([
       repo.getDashboardMetrics(),
       repo.listMotorcycles({ includeUnpublished: true, sort: "newest" }),
       repo.listSellerSubmissions(),
       repo.listCustomerEnquiries(),
-      repo.listTestRideRequests(),
     ]);
 
     return (
@@ -37,7 +36,6 @@ export default async function AdminPage() {
         initialMotorcycles={motorcycles}
         initialSubmissions={submissions}
         initialEnquiries={enquiries}
-        initialTestRides={testRides}
       />
     );
   } catch (err) {

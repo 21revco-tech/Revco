@@ -5,7 +5,6 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
-  Calendar,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -43,21 +42,6 @@ export function BikeDetailClient({ bike }: { bike: Motorcycle }) {
   const [activeIdx, setActiveIdx] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
-  // Test Ride Modal State
-  const [testRideOpen, setTestRideOpen] = useState(false);
-  const [trSubmitting, setTrSubmitting] = useState(false);
-  const [trSuccess, setTrSuccess] = useState(false);
-  const [trError, setTrError] = useState<string | null>(null);
-  const [trForm, setTrForm] = useState({
-    customer_name: "",
-    phone: "",
-    email: "",
-    preferred_date: "",
-    preferred_time: "Morning (10:00 AM – 1:00 PM)",
-    riding_experience: "",
-    notes: "",
-  });
-
   // Concierge Enquiry State
   const [enqSubmitting, setEnqSubmitting] = useState(false);
   const [enqSuccess, setEnqSuccess] = useState(false);
@@ -83,30 +67,6 @@ export function BikeDetailClient({ bike }: { bike: Motorcycle }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [lightboxOpen, images.length]);
-
-  const handleTestRideSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setTrSubmitting(true);
-    setTrError(null);
-    try {
-      const res = await fetch("/api/test-rides", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          motorcycle_id: bike.id,
-          motorcycle_label: bikeTitle,
-          ...trForm,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Unable to submit request");
-      setTrSuccess(true);
-    } catch (err) {
-      setTrError(err instanceof Error ? err.message : "Unable to submit request.");
-    } finally {
-      setTrSubmitting(false);
-    }
-  };
 
   const handleEnquirySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -350,29 +310,13 @@ export function BikeDetailClient({ bike }: { bike: Motorcycle }) {
                   <span>Enquire on WhatsApp</span>
                 </a>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <a
-                    href={`tel:${REVCO_BRAND.primaryTel}`}
-                    className="flex items-center justify-center gap-2 border border-[#A5A5A5]/40 px-4 py-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#111111]"
-                  >
-                    <Phone className="h-3.5 w-3.5 text-[#E31837]" />
-                    <span>Call Dealership</span>
-                  </a>
-
-                  <button
-                    type="button"
-                    disabled={isSold}
-                    onClick={() => {
-                      setTrSuccess(false);
-                      setTrError(null);
-                      setTestRideOpen(true);
-                    }}
-                    className="flex items-center justify-center gap-2 border border-[#A5A5A5]/40 bg-[#111111] px-4 py-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-white transition-colors hover:border-[#E31837] hover:bg-[#E31837] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
-                  >
-                    <Calendar className="h-3.5 w-3.5" />
-                    <span>{isSold ? "Sold Out" : "Test Ride"}</span>
-                  </button>
-                </div>
+                <a
+                  href={`tel:${REVCO_BRAND.primaryTel}`}
+                  className="flex w-full items-center justify-center gap-2 border border-[#A5A5A5]/40 px-4 py-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#111111]"
+                >
+                  <Phone className="h-3.5 w-3.5 text-[#E31837]" />
+                  <span>Call Dealership</span>
+                </a>
               </div>
 
               {/* Full Technical Specifications */}
@@ -520,164 +464,6 @@ export function BikeDetailClient({ bike }: { bike: Motorcycle }) {
                 </>
               )}
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* TEST RIDE REQUEST MODAL */}
-      <AnimatePresence>
-        {testRideOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[110] flex items-center justify-center bg-[#0A0A0B]/80 p-4 backdrop-blur-sm"
-            role="dialog"
-            aria-modal="true"
-          >
-            <motion.div
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 12 }}
-              className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto border border-[#A5A5A5]/40 bg-white p-8 text-[#111111]"
-            >
-              <button
-                type="button"
-                onClick={() => setTestRideOpen(false)}
-                className="absolute right-6 top-6 text-[#68686C] hover:text-[#111111] cursor-pointer"
-                aria-label="Close modal"
-              >
-                <X className="h-5 w-5" />
-              </button>
-
-              <span className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#D7192D]">
-                Private Appointment
-              </span>
-              <h3 className="mt-2 font-display text-2xl font-semibold">Request a Test Ride</h3>
-              <p className="mt-1 text-xs text-[#68686C]">{bikeTitle}</p>
-
-              {trSuccess ? (
-                <div className="mt-6 border border-[#111111] bg-[#F8F8F9] p-6">
-                  <div className="flex items-center gap-2.5">
-                    <CheckCircle2 className="h-5 w-5 text-[#D7192D]" />
-                    <h4 className="font-display text-lg font-semibold">Appointment Requested</h4>
-                  </div>
-                  <p className="mt-2 text-sm text-[#454548]">
-                    Your test ride request has been submitted to the REVCO concierge desk. Our team
-                    will confirm availability and riding gear requirements by phone.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setTestRideOpen(false)}
-                    className="mt-5 bg-[#111111] px-6 py-3 font-mono text-xs uppercase tracking-[0.2em] text-white cursor-pointer"
-                  >
-                    Close
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleTestRideSubmit} className="mt-6 space-y-4">
-                  <div>
-                    <label className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#68686C]">
-                      Full Name *
-                    </label>
-                    <input
-                      required
-                      type="text"
-                      value={trForm.customer_name}
-                      onChange={(e) => setTrForm({ ...trForm, customer_name: e.target.value })}
-                      className="mt-1.5 w-full border border-[#A5A5A5]/50 px-4 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#68686C]">
-                        Phone *
-                      </label>
-                      <input
-                        required
-                        type="tel"
-                        value={trForm.phone}
-                        onChange={(e) => setTrForm({ ...trForm, phone: e.target.value })}
-                        className="mt-1.5 w-full border border-[#A5A5A5]/50 px-4 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#68686C]">
-                        Email *
-                      </label>
-                      <input
-                        required
-                        type="email"
-                        value={trForm.email}
-                        onChange={(e) => setTrForm({ ...trForm, email: e.target.value })}
-                        className="mt-1.5 w-full border border-[#A5A5A5]/50 px-4 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
-                      />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#68686C]">
-                        Preferred Date *
-                      </label>
-                      <input
-                        required
-                        type="date"
-                        value={trForm.preferred_date}
-                        onChange={(e) => setTrForm({ ...trForm, preferred_date: e.target.value })}
-                        className="mt-1.5 w-full border border-[#A5A5A5]/50 px-4 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#68686C]">
-                        Preferred Slot
-                      </label>
-                      <select
-                        value={trForm.preferred_time}
-                        onChange={(e) => setTrForm({ ...trForm, preferred_time: e.target.value })}
-                        className="mt-1.5 w-full border border-[#A5A5A5]/50 px-3 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
-                      >
-                        <option>Morning (10:00 AM – 1:00 PM)</option>
-                        <option>Afternoon (2:00 PM – 5:00 PM)</option>
-                        <option>Evening (5:00 PM – 7:00 PM)</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#68686C]">
-                      Superbike Riding Experience
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Currently own 1000cc superbike, 5+ years experience"
-                      value={trForm.riding_experience}
-                      onChange={(e) => setTrForm({ ...trForm, riding_experience: e.target.value })}
-                      className="mt-1.5 w-full border border-[#A5A5A5]/50 px-4 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#68686C]">
-                      Additional Notes
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={trForm.notes}
-                      onChange={(e) => setTrForm({ ...trForm, notes: e.target.value })}
-                      className="mt-1.5 w-full border border-[#A5A5A5]/50 px-4 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
-                    />
-                  </div>
-
-                  {trError && <p className="text-xs text-[#D7192D]">{trError}</p>}
-
-                  <button
-                    type="submit"
-                    disabled={trSubmitting}
-                    className="w-full bg-[#111111] py-4 text-xs font-semibold uppercase tracking-[0.22em] text-white transition-colors hover:bg-[#D7192D] disabled:opacity-50 cursor-pointer"
-                  >
-                    {trSubmitting ? "Scheduling..." : "Confirm Test Ride Request"}
-                  </button>
-                </form>
-              )}
-            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>

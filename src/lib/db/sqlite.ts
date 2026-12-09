@@ -14,8 +14,6 @@ import type {
   PreferredContactMethod,
   SellerSubmission,
   SubmissionStatus,
-  TestRideRequest,
-  TestRideStatus,
 } from "@/types/revco";
 import { slugifyBike } from "@/lib/constants";
 import { hashPassword, verifyPassword } from "@/lib/password";
@@ -157,31 +155,6 @@ function initSchema(db: SqliteDb) {
       internal_notes TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS test_ride_requests (
-      id TEXT PRIMARY KEY,
-      motorcycle_id TEXT REFERENCES motorcycles(id) ON DELETE SET NULL,
-      motorcycle_label TEXT NOT NULL,
-      customer_name TEXT NOT NULL,
-      phone TEXT NOT NULL,
-      email TEXT NOT NULL,
-      preferred_date TEXT NOT NULL,
-      preferred_time TEXT NOT NULL DEFAULT '',
-      riding_experience TEXT NOT NULL DEFAULT '',
-      notes TEXT NOT NULL DEFAULT '',
-      status TEXT NOT NULL DEFAULT 'pending',
-      internal_notes TEXT NOT NULL DEFAULT '',
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS media_assets (
-      id TEXT PRIMARY KEY,
-      filename TEXT UNIQUE NOT NULL,
-      content_type TEXT NOT NULL,
-      data BLOB NOT NULL,
-      created_at TEXT NOT NULL
     );
   `);
 
@@ -673,7 +646,7 @@ export const sqliteRepo = {
           id,
           img.url,
           img.alt_text ||
-            `${patch.year ?? existing.year} ${patch.brand ?? existing.brand} ${patch.model ?? existing.model}`,
+          `${patch.year ?? existing.year} ${patch.brand ?? existing.brand} ${patch.model ?? existing.model}`,
           img.sort_order ?? idx,
           img.is_primary || idx === 0 ? 1 : 0,
           now
@@ -953,119 +926,6 @@ export const sqliteRepo = {
     return all.find((e) => e.id === id) || null;
   },
 
-  // ---------------- TEST RIDE REQUESTS ----------------
-  async createTestRideRequest(input: {
-    motorcycle_id: string | null;
-    motorcycle_label: string;
-    customer_name: string;
-    phone: string;
-    email: string;
-    preferred_date: string;
-    preferred_time: string;
-    riding_experience: string;
-    notes: string;
-  }): Promise<TestRideRequest> {
-    const db = getDb();
-    const id = crypto.randomUUID();
-    const now = new Date().toISOString();
-    db.prepare(
-      `INSERT INTO test_ride_requests (
-        id, motorcycle_id, motorcycle_label, customer_name, phone, email,
-        preferred_date, preferred_time, riding_experience, notes,
-        status, internal_notes, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', '', ?, ?)`
-    ).run(
-      id,
-      input.motorcycle_id,
-      input.motorcycle_label,
-      input.customer_name,
-      input.phone,
-      input.email,
-      input.preferred_date,
-      input.preferred_time,
-      input.riding_experience,
-      input.notes,
-      now,
-      now
-    );
-
-    return {
-      id,
-      ...input,
-      status: "pending",
-      internal_notes: "",
-      created_at: now,
-      updated_at: now,
-    };
-  },
-
-  async listTestRideRequests(): Promise<TestRideRequest[]> {
-    const db = getDb();
-    const rows = db
-      .prepare("SELECT * FROM test_ride_requests ORDER BY created_at DESC")
-      .all() as Record<string, unknown>[];
-    return rows.map((r) => ({
-      id: String(r.id),
-      motorcycle_id: r.motorcycle_id ? String(r.motorcycle_id) : null,
-      motorcycle_label: String(r.motorcycle_label),
-      customer_name: String(r.customer_name),
-      phone: String(r.phone),
-      email: String(r.email),
-      preferred_date: String(r.preferred_date),
-      preferred_time: String(r.preferred_time || ""),
-      riding_experience: String(r.riding_experience || ""),
-      notes: String(r.notes || ""),
-      status: String(r.status) as TestRideStatus,
-      internal_notes: String(r.internal_notes || ""),
-      created_at: String(r.created_at),
-      updated_at: String(r.updated_at),
-    }));
-  },
-
-  async updateTestRideRequest(
-    id: string,
-    patch: { status?: TestRideStatus; internal_notes?: string }
-  ): Promise<TestRideRequest | null> {
-    const db = getDb();
-    const now = new Date().toISOString();
-    const fields: string[] = [];
-    const values: string[] = [];
-    if (patch.status !== undefined) {
-      fields.push("status = ?");
-      values.push(patch.status);
-    }
-    if (patch.internal_notes !== undefined) {
-      fields.push("internal_notes = ?");
-      values.push(patch.internal_notes);
-    }
-    fields.push("updated_at = ?");
-    values.push(now, id);
-
-    db.prepare(`UPDATE test_ride_requests SET ${fields.join(", ")} WHERE id = ?`).run(...values);
-    const all = await this.listTestRideRequests();
-    return all.find((t) => t.id === id) || null;
-  },
-
-  // ---------------- MEDIA ASSETS ----------------
-  async saveMediaAsset(filename: string, contentType: string, data: Buffer): Promise<void> {
-    const db = getDb();
-    const now = new Date().toISOString();
-    db.prepare(
-      `INSERT INTO media_assets (id, filename, content_type, data, created_at)
-       VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT(filename) DO UPDATE SET content_type = excluded.content_type, data = excluded.data`
-    ).run(crypto.randomUUID(), filename, contentType, data, now);
-  },
-
-  async getMediaAsset(filename: string): Promise<{ contentType: string; data: Buffer } | null> {
-    const db = getDb();
-    const row = db
-      .prepare("SELECT content_type, data FROM media_assets WHERE filename = ?")
-      .get(filename) as { content_type: string; data: Uint8Array } | undefined;
-    if (!row) return null;
-    return { contentType: row.content_type, data: Buffer.from(row.data) };
-  },
-
   // ---------------- DASHBOARD METRICS ----------------
   async getDashboardMetrics(): Promise<DashboardMetrics> {
     const db = getDb();
@@ -1109,11 +969,6 @@ export const sqliteRepo = {
         .prepare("SELECT COUNT(*) as c FROM customer_enquiries WHERE status = 'new'")
         .get() as { c: number }
     ).c;
-    const pendingTestRideRequests = (
-      db
-        .prepare("SELECT COUNT(*) as c FROM test_ride_requests WHERE status = 'pending'")
-        .get() as { c: number }
-    ).c;
 
     return {
       totalMotorcycles,
@@ -1126,7 +981,6 @@ export const sqliteRepo = {
       totalSellerSubmissions,
       newSellerSubmissions,
       newCustomerEnquiries,
-      pendingTestRideRequests,
     };
   },
 };
