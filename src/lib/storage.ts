@@ -29,23 +29,44 @@ function hasValidImageMagicBytes(buf: Buffer, mime: string): boolean {
   return false;
 }
 
-function isCloudinaryConfigured(): boolean {
-  return Boolean(
-    process.env.CLOUDINARY_CLOUD_NAME &&
-      process.env.CLOUDINARY_API_KEY &&
-      process.env.CLOUDINARY_API_SECRET
-  );
+function getCloudinaryConfig(): {
+  cloudName: string;
+  apiKey: string;
+  apiSecret: string;
+} | null {
+  const cloudinaryUrl = process.env.CLOUDINARY_URL?.trim();
+  if (cloudinaryUrl) {
+    try {
+      const parsed = new URL(cloudinaryUrl);
+      if (parsed.protocol === "cloudinary:" && parsed.hostname && parsed.username && parsed.password) {
+        return {
+          cloudName: parsed.hostname,
+          apiKey: decodeURIComponent(parsed.username),
+          apiSecret: decodeURIComponent(parsed.password),
+        };
+      }
+    } catch {
+      // Fall back to discrete CLOUDINARY_* env vars below
+    }
+  }
+
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+  const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
+  const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+  if (cloudName && apiKey && apiSecret) {
+    return { cloudName, apiKey, apiSecret };
+  }
+  return null;
 }
 
 async function uploadToCloudinary(
   buffer: Buffer,
   mimeType: string,
   folder: string,
-  publicId: string
+  publicId: string,
+  config: { cloudName: string; apiKey: string; apiSecret: string }
 ): Promise<string> {
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME!;
-  const apiKey = process.env.CLOUDINARY_API_KEY!;
-  const apiSecret = process.env.CLOUDINARY_API_SECRET!;
+  const { cloudName, apiKey, apiSecret } = config;
   const timestamp = Math.floor(Date.now() / 1000);
   const folderPath = `revco/${folder}`;
 
@@ -94,8 +115,9 @@ export async function saveUploadedImage(
   const baseId = `${folder}-${Date.now()}-${crypto.randomBytes(6).toString("hex")}`;
   const safeFilename = `${baseId}${ext}`;
 
-  if (isCloudinaryConfigured()) {
-    const secureUrl = await uploadToCloudinary(buffer, file.type, folder, baseId);
+  const cloudinary = getCloudinaryConfig();
+  if (cloudinary) {
+    const secureUrl = await uploadToCloudinary(buffer, file.type, folder, baseId, cloudinary);
     return { url: secureUrl, filename: safeFilename };
   }
 
