@@ -110,55 +110,67 @@ export const CAMERA_PRESETS: Record<
 };
 
 /**
- * 4 Scroll-synchronized cinematic keyframes:
- * Opening Hero frames the Hayabusa ~20% smaller with 100% of the circular metallic plinth visible,
- * then smoothly orbits through Front Design, Side Profile, and Engineering Details before
- * transitioning seamlessly into The REVCO Philosophy.
+ * 5 Scroll-synchronized cinematic keyframes:
+ * Scene 01 frames the revolving Hayabusa slightly further into the right background so the
+ * centered editorial headline commands primary attention while the full crimson-ringed plinth
+ * stays clearly visible. Scenes 02–05 smoothly glide through front, side, close-up engineering,
+ * and rear three-quarter views before flowing into The REVCO Philosophy.
  */
 export const SCROLL_SCENE_KEYFRAMES: CameraKeyframe[] = [
-  // SCENE 01 — THE ICONIC SILHOUETTE (Balanced right-side hero, full plinth visible)
+  // SCENE 01 — HERO (Background right-side showcase, full circular plinth visible)
   {
-    azimuthDeg: 44,
-    elevationDeg: 14.5,
-    radius: 4.75,
-    target: [0, 0.44, 0],
+    azimuthDeg: 40,
+    elevationDeg: 15,
+    radius: 5.45,
+    target: [0, 0.42, 0],
     fov: 34,
+    keyLightIntensity: 2.15,
+    redRimIntensity: 0.85,
+    exposure: 1.06,
+  },
+  // SCENE 02 — FRONT THREE-QUARTER / AERO (Superbikes. Ready for a second story.)
+  {
+    azimuthDeg: 14,
+    elevationDeg: 10.5,
+    radius: 4.1,
+    target: [0, 0.5, 0.25],
+    fov: 32.5,
+    keyLightIntensity: 2.5,
+    redRimIntensity: 1.15,
+    exposure: 1.14,
+  },
+  // SCENE 03 — SIDE PROFILE (Serious machines. Honest deals.)
+  {
+    azimuthDeg: 88,
+    elevationDeg: 10,
+    radius: 4.55,
+    target: [0, 0.46, 0],
+    fov: 32,
     keyLightIntensity: 2.45,
     redRimIntensity: 0.9,
     exposure: 1.14,
   },
-  // SCENE 02 — THE FRONT DESIGN (Moves smoothly toward front headlight & aero)
+  // SCENE 04 — ENGINEERING DETAILS (Built beyond expectations.)
   {
-    azimuthDeg: 10,
-    elevationDeg: 10,
-    radius: 3.85,
-    target: [0, 0.54, 0.34],
-    fov: 32,
-    keyLightIntensity: 2.6,
-    redRimIntensity: 1.2,
-    exposure: 1.16,
-  },
-  // SCENE 03 — THE SIDE PROFILE (Complete motorcycle silhouette & plinth)
-  {
-    azimuthDeg: 90,
-    elevationDeg: 10,
-    radius: 4.5,
-    target: [0, 0.46, 0],
-    fov: 32,
-    keyLightIntensity: 2.5,
-    redRimIntensity: 0.85,
-    exposure: 1.15,
-  },
-  // SCENE 04 — ENGINEERING DETAILS (Closer view of engine, brakes, exhaust, wheels)
-  {
-    azimuthDeg: 66,
-    elevationDeg: 6,
-    radius: 2.8,
+    azimuthDeg: 64,
+    elevationDeg: 6.5,
+    radius: 2.9,
     target: [0.04, 0.45, 0.22],
     fov: 30,
-    keyLightIntensity: 2.75,
-    redRimIntensity: 1.3,
-    exposure: 1.18,
+    keyLightIntensity: 2.65,
+    redRimIntensity: 1.25,
+    exposure: 1.16,
+  },
+  // SCENE 05 — REAR THREE-QUARTER SHOWROOM (From one rider to the next.)
+  {
+    azimuthDeg: 136,
+    elevationDeg: 13,
+    radius: 4.75,
+    target: [0, 0.45, -0.08],
+    fov: 33.5,
+    keyLightIntensity: 2.4,
+    redRimIntensity: 1.15,
+    exposure: 1.14,
   },
 ];
 

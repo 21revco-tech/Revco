@@ -115,33 +115,35 @@ export function HomeStorySections() {
         <div className="pointer-events-none absolute bottom-8 left-8 h-[3px] w-28 bg-[#D7192D] lg:left-14 lg:w-40" />
 
         <div className="relative z-10 mx-auto max-w-[1440px] px-6 lg:px-12">
-          <div className="grid gap-14 lg:grid-cols-12 lg:items-end">
-            <div data-reveal className="lg:col-span-7">
+          <div className="grid gap-14 lg:grid-cols-12 lg:items-center">
+            <div data-reveal className="lg:col-span-6 xl:col-span-7">
               <div className="flex items-center gap-3">
                 <span className="h-[2px] w-8 bg-[#D7192D]" />
                 <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#242424]">
-                  The REVCO Philosophy
+                  THE REVCO PHILOSOPHY
                 </span>
               </div>
 
               <h2 className="mt-6 font-display text-4xl font-semibold leading-[1.06] tracking-tight text-[#0A0A0A] sm:text-5xl lg:text-6xl">
                 MORE THAN A MOTORCYCLE.
                 <br />
-                <span className="text-[#242424]/75">A STATEMENT OF PERFORMANCE.</span>
+                <span className="text-[#242424]/80">A STATEMENT OF PERFORMANCE.</span>
               </h2>
             </div>
 
-            <div data-reveal className="lg:col-span-5">
-              <p className="text-base font-medium leading-relaxed text-[#0A0A0A]">
-                {REVCO_BRAND.statement}
+            <div data-reveal className="lg:col-span-6 xl:col-span-5">
+              <p className="text-base font-medium leading-[1.7] text-[#0A0A0A] sm:text-[17px]">
+                Connecting performance motorcycle buyers and sellers through our platform,
+                featuring professionally inspected machines backed by reliability, transparency and
+                confidence.
               </p>
-              <p className="mt-5 text-sm leading-relaxed text-[#242424]">
+              <p className="mt-6 text-[15px] leading-[1.75] text-[#242424]">
                 Superbikes represent engineering obsession at its highest level. REVCO exists to
                 match that calibre with an equally refined, discreet, and trustworthy brokerage
                 experience for collectors and riders alike.
               </p>
 
-              <div className="mt-8 flex items-center justify-between border-t border-[#0A0A0A]/20 pt-6">
+              <div className="mt-9 flex items-center justify-between border-t border-[#0A0A0A]/20 pt-6">
                 <RevcoMonogram variant="dark" className="h-6 w-auto" />
                 <Link
                   href="/about"
@@ -151,6 +153,46 @@ export function HomeStorySections() {
                   <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </Link>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================= */}
+      {/* SECTION B — TRUST & BRAND STORY (Editorial Deep Graphite Band)    */}
+      {/* ================================================================= */}
+      <section
+        id="trust"
+        className="relative overflow-hidden border-t border-[#A5A5A5]/25 bg-[#121215] py-28 text-white lg:py-36"
+      >
+        <div className="pointer-events-none absolute right-8 top-0 h-[2px] w-24 bg-[#D7192D] lg:right-14 lg:w-32" />
+
+        <div className="mx-auto max-w-[1440px] px-6 lg:px-12">
+          <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
+            <div data-reveal className="lg:col-span-6">
+              <div className="flex items-center gap-3">
+                <span className="h-[2px] w-8 bg-[#D7192D]" />
+                <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#A5A5A5]">
+                  Trust &amp; Provenance
+                </span>
+              </div>
+
+              <h2 className="mt-6 font-display text-4xl font-semibold leading-[1.06] tracking-tight text-white sm:text-5xl lg:text-[54px]">
+                MORE THAN A SALE.
+                <br />
+                <span className="text-[#A5A5A5]">A HANDOVER BUILT ON TRUST.</span>
+              </h2>
+            </div>
+
+            <div data-reveal className="lg:col-span-6">
+              <blockquote className="border-l-2 border-[#D7192D] bg-[#1C1C20]/85 px-7 py-8 sm:px-9 sm:py-10">
+                <p className="font-display text-lg font-normal leading-[1.7] text-[#F0F0F2] sm:text-xl">
+                  &ldquo;A superbike is never just another used vehicle. It deserves a careful
+                  inspection, an honest account of its condition and a next owner who values it.
+                  REVCO exists to make that handover simple and trustworthy for riders on both
+                  sides.&rdquo;
+                </p>
+              </blockquote>
             </div>
           </div>
         </div>

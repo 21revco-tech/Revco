@@ -30,20 +30,22 @@ function hasValidImageMagicBytes(buf: Buffer, mime: string): boolean {
   return false;
 }
 
-function getCloudinaryConfig(): {
+export interface CloudinaryConfig {
   cloudName: string;
   apiKey: string;
   apiSecret: string;
-} | null {
+}
+
+export function getCloudinaryConfig(): CloudinaryConfig | null {
   const cloudinaryUrl = readEnv("CLOUDINARY_URL");
   if (cloudinaryUrl) {
     try {
       const parsed = new URL(cloudinaryUrl);
       if (parsed.protocol === "cloudinary:" && parsed.hostname && parsed.username && parsed.password) {
         return {
-          cloudName: parsed.hostname,
-          apiKey: decodeURIComponent(parsed.username),
-          apiSecret: decodeURIComponent(parsed.password),
+          cloudName: decodeURIComponent(parsed.hostname).trim(),
+          apiKey: decodeURIComponent(parsed.username).trim(),
+          apiSecret: decodeURIComponent(parsed.password).trim(),
         };
       }
     } catch {
@@ -65,7 +67,7 @@ async function uploadToCloudinary(
   mimeType: string,
   folder: string,
   publicId: string,
-  config: { cloudName: string; apiKey: string; apiSecret: string }
+  config: CloudinaryConfig
 ): Promise<string> {
   const { cloudName, apiKey, apiSecret } = config;
   const timestamp = Math.floor(Date.now() / 1000);

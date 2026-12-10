@@ -28,17 +28,17 @@ const globalForPrisma = globalThis as unknown as {
 
 export function getDatabaseUrl(): string | undefined {
   const raw = readEnv("DATABASE_URL");
-  if (!raw) return undefined;
+  if (!raw || raw.includes("USER:PASSWORD@HOST")) return undefined;
   try {
     const parsed = new URL(raw);
     if (parsed.hostname.includes("neon.tech")) {
       parsed.searchParams.delete("channel_binding");
     }
     if (!parsed.searchParams.has("connect_timeout")) {
-      parsed.searchParams.set("connect_timeout", "20");
+      parsed.searchParams.set("connect_timeout", "30");
     }
     if (!parsed.searchParams.has("pool_timeout")) {
-      parsed.searchParams.set("pool_timeout", "20");
+      parsed.searchParams.set("pool_timeout", "30");
     }
     return parsed.toString();
   } catch {
@@ -185,6 +185,7 @@ async function ensureAdminBootstrapped(prisma: PrismaClient): Promise<void> {
       },
     });
   }
+
   globalForPrisma.__revcoAdminBootstrapped = true;
 }
 

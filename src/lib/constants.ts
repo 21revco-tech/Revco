@@ -1,13 +1,19 @@
+const SITE_URL =
+  (process.env.NEXT_PUBLIC_SITE_URL || "https://www.revco.in").trim().replace(/\/+$/, "");
+
 export const REVCO_BRAND = {
   name: "REVCO",
   tagline: "THE ART OF PERFORMANCE.",
   subline: "Exceptional machines. Extraordinary journeys.",
   statement:
-    "Connecting performance motorcycles buyers and sellers through our platform, featuring professionally inspected machines backed by reliability, transparency and confidence.",
+    "Connecting performance motorcycle buyers and sellers through our platform, featuring professionally inspected machines backed by reliability, transparency and confidence.",
   philosophyMessage:
     "At REVCO, we believe a superbike is more than just a machine. It represents engineering, passion and performance.\nOur goal is to make buying and selling pre-owned superbikes a transparent, reliable and premium experience.\nEvery bike is carefully reviewed to help our customers make confident decisions.",
-  website: "www.revco.in",
-  websiteUrl: "https://www.revco.in",
+  website: SITE_URL.replace(/^https?:\/\//i, ""),
+  websiteUrl: SITE_URL,
+  showroomAddress: (process.env.NEXT_PUBLIC_SHOWROOM_ADDRESS || "").trim(),
+  googleMapsEmbedUrl: (process.env.NEXT_PUBLIC_GOOGLE_MAPS_EMBED_URL || "").trim(),
+  googleMapsLink: (process.env.NEXT_PUBLIC_GOOGLE_MAPS_LINK || "").trim(),
   email: "21rev.co@gmail.com",
   instagramHandle: "@revco26",
   instagramUrl: "https://www.instagram.com/revco26/",
@@ -21,9 +27,9 @@ export const REVCO_BRAND = {
   colors: {
     pureWhite: "#FFFFFF",
     metallicSilver: "#A5A5A5",
-    deepBlack: "#111111",
-    charcoalGrey: "#1C1C1C",
-    racingRed: "#E31837",
+    deepBlack: "#0A0A0A",
+    charcoalGrey: "#242424",
+    racingRed: "#D7192D",
   },
 } as const;
 

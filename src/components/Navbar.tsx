@@ -12,7 +12,7 @@ const NAV_LINKS = [
   { href: "/", label: "Home" },
   { href: "/about", label: "Our Philosophy" },
   { href: "/sell", label: "Sell Your Bike" },
-  { href: "/inventory", label: "Buy Bike" },
+  { href: "/inventory", label: "Buy Your Next Bike" },
   { href: "/contact", label: "Contact" },
 ];
 
@@ -60,7 +60,7 @@ export function Navbar({ darkHero = true }: { darkHero?: boolean }) {
           </Link>
 
           {/* Minimal Luxury Metallic Grey & White Navigation */}
-          <nav className="hidden items-center gap-10 lg:flex" aria-label="Main navigation">
+          <nav className="hidden items-center gap-7 xl:gap-10 lg:flex" aria-label="Main navigation">
             {NAV_LINKS.filter((item) => item.href !== "/contact").map((item) => {
               const active =
                 item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
@@ -68,7 +68,7 @@ export function Navbar({ darkHero = true }: { darkHero?: boolean }) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`group relative py-2 font-mono text-[11px] uppercase tracking-[0.24em] transition-colors duration-300 ${
+                  className={`group relative whitespace-nowrap py-2 font-mono text-[11px] uppercase tracking-[0.2em] xl:tracking-[0.24em] transition-colors duration-300 ${
                     active ? "text-white" : "text-[#A5A5A5] hover:text-white"
                   }`}
                 >

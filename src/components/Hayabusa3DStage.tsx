@@ -45,10 +45,10 @@ export interface Hayabusa3DStageHandle {
 }
 
 const PRESET_LIGHTING_PROGRESS: Record<CameraPresetId, number> = {
-  front: 1 / 3,
+  front: 0.25,
   front34: 0.0,
-  side: 2 / 3,
-  closeup: 1.0,
+  side: 0.5,
+  closeup: 0.75,
   rear34: 1.0,
   rear: 1.0,
 };
@@ -56,8 +56,10 @@ const PRESET_LIGHTING_PROGRESS: Record<CameraPresetId, number> = {
 interface Hayabusa3DStageProps {
   /** Path or Object URL to the Suzuki Hayabusa .glb model */
   modelUrl: string;
-  /** When true, frames the motorcycle prominently on the RIGHT 55–60% on desktop */
+  /** When true, frames the motorcycle on the RIGHT side on desktop */
   rightOffsetFraming?: boolean;
+  /** Keep the 3D motorcycle smoothly revolving on its showroom turntable */
+  continuousRevolve?: boolean;
   /** Start directly in free interactive 360-degree inspection mode */
   initialInteractive?: boolean;
   /** Allow mouse-wheel zoom in OrbitControls (disable on scroll-driven hero) */
@@ -77,6 +79,7 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
     {
       modelUrl,
       rightOffsetFraming = true,
+      continuousRevolve = false,
       initialInteractive = false,
       enableZoom = true,
       initialPreset = "front34",
@@ -99,9 +102,12 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
       loadedModel: THREE.Object3D | null;
       interactive: boolean;
       userOverride: boolean;
+      isDragging: boolean;
       scrollProgress: number;
       lastScrollProgress: number;
       distanceScale: number;
+      currentOffsetRatio: number;
+      targetOffsetRatio: number;
       currentFrame: CameraKeyframe;
       targetFrame: CameraKeyframe;
       activeTween: gsap.core.Tween | null;
@@ -275,9 +281,11 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
         reducedMotion,
       });
 
-      const startFrame = initialInteractive
-        ? { ...CAMERA_PRESETS[initialPreset].frame }
-        : { ...sampleScrollKeyframe(0) };
+      const startFrame = continuousRevolve
+        ? { ...sampleScrollKeyframe(0) }
+        : initialInteractive
+          ? { ...CAMERA_PRESETS[initialPreset].frame }
+          : { ...sampleScrollKeyframe(0) };
 
       const camera = new THREE.PerspectiveCamera(
         startFrame.fov,
@@ -291,17 +299,35 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
         if (!rightOffsetFraming || w < 1024) {
           return aspect < 1.0 ? 1.38 : aspect < 1.35 ? 1.2 : 1.08;
         }
-        if (aspect < 1.45) return 1.24;
-        if (aspect < 1.65) return 1.07;
+        if (aspect < 1.45) return 1.22;
+        if (aspect < 1.65) return 1.06;
         return 1.0;
+      };
+
+      const computeOffsetRatio = (w: number, h: number, scrollProgress: number) => {
+        if (!rightOffsetFraming || w < 1024) return 0;
+        const aspect = w / Math.max(h, 1);
+        const scrollRatio = aspect >= 1.55 ? 0.165 : 0.145;
+        if (!continuousRevolve) return scrollRatio;
+        // Hero scene (scrollProgress ~ 0): push motorcycle further right into background
+        // so the centered headline commands primary visual priority without overlap.
+        const heroRatio = aspect >= 1.55 ? 0.24 : 0.21;
+        const blend = Math.max(0, Math.min(1, scrollProgress / 0.22));
+        const eased = blend * blend * (3 - 2 * blend);
+        return heroRatio + (scrollRatio - heroRatio) * eased;
       };
 
       let initialDistanceScale = computeDistanceScale(
         container.clientWidth || 1440,
         container.clientHeight || 900
       );
+      const initialOffsetRatio = computeOffsetRatio(
+        container.clientWidth || 1440,
+        container.clientHeight || 900,
+        0
+      );
 
-      const applyViewOffset = () => {
+      const applyViewOffset = (overrideRatio?: number) => {
         const w = container.clientWidth || 1;
         const h = container.clientHeight || 1;
         const aspect = w / Math.max(h, 1);
@@ -310,18 +336,29 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
         initialDistanceScale = nextScale;
         if (engineRef.current) {
           engineRef.current.distanceScale = nextScale;
+          engineRef.current.targetOffsetRatio = computeOffsetRatio(
+            w,
+            h,
+            engineRef.current.scrollProgress
+          );
         }
 
-        if (rightOffsetFraming && w >= 1024) {
-          const offsetRatio = aspect >= 1.55 ? 0.16 : 0.145;
-          camera.setViewOffset(w, h, -w * offsetRatio, 0, w, h);
+        const ratio =
+          typeof overrideRatio === "number"
+            ? overrideRatio
+            : engineRef.current
+              ? engineRef.current.currentOffsetRatio
+              : initialOffsetRatio;
+
+        if (rightOffsetFraming && w >= 1024 && ratio > 0.001) {
+          camera.setViewOffset(w, h, -w * ratio, 0, w, h);
         } else {
           camera.clearViewOffset();
         }
         camera.updateProjectionMatrix();
         renderer.setSize(w, h);
       };
-      applyViewOffset();
+      applyViewOffset(initialOffsetRatio);
 
       const [initX, initY, initZ] = sphericalToCartesian(
         startFrame.azimuthDeg,
@@ -374,13 +411,16 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
         loadedModel: null,
         interactive: initialInteractive,
         userOverride: false,
+        isDragging: false,
         scrollProgress: 0,
         lastScrollProgress: 0,
         distanceScale: initialDistanceScale,
+        currentOffsetRatio: initialOffsetRatio,
+        targetOffsetRatio: initialOffsetRatio,
         currentFrame: { ...startFrame, target: [...startFrame.target] },
         targetFrame: { ...startFrame, target: [...startFrame.target] },
         activeTween: null,
-        applyViewOffset,
+        applyViewOffset: () => applyViewOffset(),
       };
 
       const onControlStart = () => {
@@ -391,11 +431,13 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
           eng.activeTween = null;
         }
         eng.userOverride = true;
+        eng.isDragging = true;
       };
 
       const onControlEnd = () => {
         const eng = engineRef.current;
         if (!eng) return;
+        eng.isDragging = false;
         syncFrameFromCamera(eng);
       };
 
@@ -415,13 +457,39 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
       });
       resizeObserver.observe(container);
 
-      const renderLoop = () => {
+      let lastFrameTime = performance.now();
+
+      const renderLoop = (now: number) => {
         if (disposed) return;
         rafId = window.requestAnimationFrame(renderLoop);
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+        lastFrameTime = now;
         if (!isVisible) return;
 
         const eng = engineRef.current;
         if (!eng) return;
+
+        // Smooth continuous 360° turntable revolution of the 3D Hayabusa on its pedestal
+        if (continuousRevolve && !reducedMotion && eng.loadedModel && !eng.isDragging) {
+          // Serene luxury showroom pace on Hero (Scene 01), easing gently during close-up scroll scenes
+          const heroFactor = 1 - Math.min(1, eng.scrollProgress / 0.25);
+          const revolveRadPerSec = 0.08 + 0.14 * heroFactor;
+          eng.loadedModel.rotation.y += dt * revolveRadPerSec;
+        }
+
+        // Smoothly interpolate horizontal right-side view offset between Hero and Scroll scenes
+        if (rightOffsetFraming) {
+          const w = container.clientWidth || 1;
+          const h = container.clientHeight || 1;
+          if (w >= 1024) {
+            eng.targetOffsetRatio = computeOffsetRatio(w, h, eng.scrollProgress);
+            if (Math.abs(eng.targetOffsetRatio - eng.currentOffsetRatio) > 0.0004) {
+              eng.currentOffsetRatio += (eng.targetOffsetRatio - eng.currentOffsetRatio) * 0.085;
+              camera.setViewOffset(w, h, -w * eng.currentOffsetRatio, 0, w, h);
+              camera.updateProjectionMatrix();
+            }
+          }
+        }
 
         if (!eng.userOverride && !eng.activeTween) {
           const k = 0.085;
@@ -462,7 +530,7 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
         renderer.render(scene, camera);
       };
 
-      renderLoop();
+      rafId = window.requestAnimationFrame(renderLoop);
 
       return () => {
         disposed = true;
@@ -505,7 +573,7 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
           container.removeChild(renderer.domElement);
         }
       };
-    }, [rightOffsetFraming, initialInteractive, enableZoom, initialPreset]);
+    }, [rightOffsetFraming, continuousRevolve, initialInteractive, enableZoom, initialPreset]);
 
     // 2. Load the Suzuki Hayabusa GLB model and trigger cinematic spotlight unveiling
     useEffect(() => {

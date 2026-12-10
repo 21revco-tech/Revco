@@ -76,24 +76,21 @@ export default function AboutPage() {
                 </div>
 
                 <h2 className="mt-5 font-display text-3xl font-semibold tracking-tight text-white sm:text-5xl">
-                  MORE THAN A MOTORCYCLE. A STATEMENT OF PERFORMANCE.
+                  MORE THAN A SALE. A HANDOVER BUILT ON TRUST.
                 </h2>
 
                 <p className="mt-6 text-base leading-relaxed text-[#D2D2D5]">
-                  REVCO was created with a singular focus: bringing structure, reliability, and
-                  refined presentation to the performance motorcycle space. Acquiring or parting
-                  with a flagship superbike should feel composed, discreet, and assured.
+                  Superbikes represent engineering obsession at its highest level. REVCO exists to
+                  match that calibre with an equally refined, discreet, and trustworthy brokerage
+                  experience for collectors and riders alike.
                 </p>
 
                 <div className="mt-8 border-l-2 border-[#D7192D] bg-[#1C1C1C]/85 p-6">
                   <p className="text-sm leading-relaxed text-[#E5E5E7]">
-                    At REVCO, we believe a superbike is more than just a machine. It represents
-                    engineering, passion and performance.
-                  </p>
-                  <p className="mt-3 text-sm leading-relaxed text-[#D2D2D5]">
-                    Our goal is to make buying and selling pre-owned superbikes a transparent,
-                    reliable and premium experience. Every bike is carefully reviewed to help our
-                    customers make confident decisions.
+                    &ldquo;A superbike is never just another used vehicle. It deserves a careful
+                    inspection, an honest account of its condition and a next owner who values it.
+                    REVCO exists to make that handover simple and trustworthy for riders on both
+                    sides.&rdquo;
                   </p>
                 </div>
               </div>

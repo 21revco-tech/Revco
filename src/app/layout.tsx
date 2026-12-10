@@ -4,6 +4,7 @@ import { REVCO_BRAND } from "@/lib/constants";
 import { SmoothScroll } from "@/components/SmoothScroll";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(REVCO_BRAND.websiteUrl),
   title: {
     default: "REVCO — The Art of Performance | Luxury Superbike Marketplace",
     template: "%s | REVCO",

@@ -104,42 +104,42 @@ export function extractHayabusaComponentTargets(root: THREE.Object3D): Component
 
 function buildScrollLightingKeyframes(t: ComponentTargets): LightingKeyframe[] {
   return [
-    // SCENE 1 — HERO THREE-QUARTER SHOWROOM VIEW (Matches reference image composition)
+    // SCENE 1 — HERO BACKGROUND SHOWROOM VIEW (Refined atmospheric illumination, zero glare)
     {
-      spotPos: [1.85, 3.85, 2.35],
+      spotPos: [1.95, 3.85, 2.35],
       spotTarget: t.completeBike,
-      spotIntensity: 11.8,
+      spotIntensity: 9.8,
       spotAngle: 0.48,
-      spotPenumbra: 0.82,
-      fillIntensity: 0.58,
-      rimIntensity: 1.08,
-      hemiIntensity: 0.36,
-      beamOpacity: 0.13,
-      exposure: 0.98,
+      spotPenumbra: 0.86,
+      fillIntensity: 0.48,
+      rimIntensity: 0.96,
+      hemiIntensity: 0.3,
+      beamOpacity: 0.11,
+      exposure: 0.94,
     },
     // SCENE 2 — FRONT VIEW (Focuses on headlight & front fairing)
     {
       spotPos: [1.25, 3.85, 2.55],
       spotTarget: t.frontFairing,
-      spotIntensity: 12.2,
+      spotIntensity: 11.8,
       spotAngle: 0.4,
-      spotPenumbra: 0.76,
-      fillIntensity: 0.56,
-      rimIntensity: 1.05,
+      spotPenumbra: 0.78,
+      fillIntensity: 0.54,
+      rimIntensity: 1.04,
       hemiIntensity: 0.34,
-      beamOpacity: 0.14,
-      exposure: 0.99,
+      beamOpacity: 0.13,
+      exposure: 0.98,
     },
     // SCENE 3 — SIDE VIEW (Tracks fuel tank & side fairing)
     {
       spotPos: [3.25, 3.55, 0.75],
       spotTarget: t.fuelTank,
-      spotIntensity: 11.8,
+      spotIntensity: 11.6,
       spotAngle: 0.46,
-      spotPenumbra: 0.8,
-      fillIntensity: 0.62,
-      rimIntensity: 0.95,
-      hemiIntensity: 0.38,
+      spotPenumbra: 0.82,
+      fillIntensity: 0.6,
+      rimIntensity: 0.94,
+      hemiIntensity: 0.36,
       beamOpacity: 0.12,
       exposure: 0.98,
     },
@@ -147,14 +147,27 @@ function buildScrollLightingKeyframes(t: ComponentTargets): LightingKeyframe[] {
     {
       spotPos: [2.75, 2.45, 1.35],
       spotTarget: t.engine,
-      spotIntensity: 12.8,
+      spotIntensity: 12.4,
       spotAngle: 0.34,
-      spotPenumbra: 0.72,
+      spotPenumbra: 0.74,
       fillIntensity: 0.52,
-      rimIntensity: 1.05,
+      rimIntensity: 1.04,
       hemiIntensity: 0.34,
-      beamOpacity: 0.13,
+      beamOpacity: 0.125,
       exposure: 0.99,
+    },
+    // SCENE 5 — REAR THREE-QUARTER VIEW (Tracks exhaust, tail & full showroom presence)
+    {
+      spotPos: [2.35, 3.65, -2.15],
+      spotTarget: t.exhaustRear,
+      spotIntensity: 11.5,
+      spotAngle: 0.46,
+      spotPenumbra: 0.82,
+      fillIntensity: 0.54,
+      rimIntensity: 1.02,
+      hemiIntensity: 0.34,
+      beamOpacity: 0.12,
+      exposure: 0.97,
     },
   ];
 }
@@ -398,7 +411,7 @@ export class HayabusaLightingController {
     this.scene.add(this.rimLight);
 
     // 5. Realistic Crimson Red Under-Bike Bounce Light (belly pan, lower fairing, exhaust pipe)
-    this.redUnderLight = new THREE.PointLight(0xe31837, 0, 1.55, 2.0);
+    this.redUnderLight = new THREE.PointLight(0xd7192d, 0, 1.55, 2.0);
     this.redUnderLight.position.set(0.05, 0.08, 0.05);
     this.scene.add(this.redUnderLight);
 

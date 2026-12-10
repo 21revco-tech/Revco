@@ -1,6 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
-import { Globe, Instagram, Mail, MessageCircle, Phone } from "lucide-react";
+import { ExternalLink, Globe, Instagram, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { buildWhatsAppLink, REVCO_BRAND } from "@/lib/constants";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
@@ -125,6 +125,48 @@ export default function ContactPage() {
                     </a>
                   </div>
                 </div>
+
+                {(REVCO_BRAND.showroomAddress ||
+                  REVCO_BRAND.googleMapsLink ||
+                  REVCO_BRAND.googleMapsEmbedUrl) && (
+                  <div className="border border-[#A5A5A5]/25 bg-[#1B1B1E] p-8 text-white">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#D7192D]">
+                      Private Viewing Lounge
+                    </span>
+                    <h2 className="mt-2 font-display text-2xl font-semibold">Business Location</h2>
+
+                    {REVCO_BRAND.showroomAddress && (
+                      <div className="mt-5 flex items-start gap-3 text-sm leading-relaxed text-[#D0D0D4]">
+                        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#D7192D]" />
+                        <p>{REVCO_BRAND.showroomAddress}</p>
+                      </div>
+                    )}
+
+                    {REVCO_BRAND.googleMapsEmbedUrl && (
+                      <div className="mt-5 overflow-hidden border border-[#A5A5A5]/25">
+                        <iframe
+                          title="REVCO Location Map"
+                          src={REVCO_BRAND.googleMapsEmbedUrl}
+                          className="h-56 w-full border-0 grayscale contrast-125"
+                          loading="lazy"
+                          referrerPolicy="no-referrer-when-downgrade"
+                        />
+                      </div>
+                    )}
+
+                    {REVCO_BRAND.googleMapsLink && (
+                      <a
+                        href={REVCO_BRAND.googleMapsLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-5 inline-flex items-center gap-2 border border-[#A5A5A5]/35 px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.22em] text-white transition-colors hover:border-[#D7192D] hover:text-[#D7192D]"
+                      >
+                        <span>Open in Google Maps</span>
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="lg:col-span-7">
