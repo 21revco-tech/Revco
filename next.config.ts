@@ -16,7 +16,12 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  serverExternalPackages: ["node:sqlite"],
+  serverExternalPackages: [
+    "node:sqlite",
+    "ws",
+    "@neondatabase/serverless",
+    "@prisma/adapter-neon",
+  ],
   outputFileTracingIncludes: {
     "/**": ["./node_modules/.prisma/client/**/*", "./node_modules/@prisma/client/**/*"],
   },

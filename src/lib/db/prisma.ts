@@ -16,12 +16,13 @@ import type {
   SubmissionStatus,
 } from "@/types/revco";
 import { slugifyBike } from "@/lib/constants";
-import { readEnv } from "@/lib/env";
+import { readEnv, sanitizeDiagnosticError } from "@/lib/env";
 import { hashPassword, verifyPassword } from "@/lib/password";
 
 const globalForPrisma = globalThis as unknown as {
   __revcoPrisma?: PrismaClient;
   __revcoPrismaUrl?: string;
+  __revcoPrismaMode?: string;
   __revcoAdminBootstrapped?: boolean;
 };
 
@@ -30,6 +31,9 @@ export function getDatabaseUrl(): string | undefined {
   if (!raw) return undefined;
   try {
     const parsed = new URL(raw);
+    if (parsed.hostname.includes("neon.tech")) {
+      parsed.searchParams.delete("channel_binding");
+    }
     if (!parsed.searchParams.has("connect_timeout")) {
       parsed.searchParams.set("connect_timeout", "20");
     }
@@ -44,23 +48,37 @@ export function getDatabaseUrl(): string | undefined {
 
 export function getPrismaClient(): PrismaClient {
   const dbUrl = getDatabaseUrl();
-  if (!globalForPrisma.__revcoPrisma || globalForPrisma.__revcoPrismaUrl !== dbUrl) {
+  const desiredMode = dbUrl && dbUrl.includes("neon.tech") ? "neon-ws-v2" : "standard";
+  if (
+    !globalForPrisma.__revcoPrisma ||
+    globalForPrisma.__revcoPrismaUrl !== dbUrl ||
+    globalForPrisma.__revcoPrismaMode !== desiredMode
+  ) {
     const log =
       process.env.NODE_ENV === "development"
         ? (["error", "warn"] as const)
         : (["error"] as const);
 
-    if (dbUrl && dbUrl.includes("neon.tech")) {
-      // Connect to Neon over HTTPS/WebSockets (port 443) so serverless platforms like Vercel
+    if (desiredMode === "neon-ws-v2" && dbUrl) {
+      // Connect to Neon over WebSockets (port 443) so serverless platforms like Vercel
       // never fail on raw TCP port 5432 or SCRAM channel_binding handshakes.
       if (!neonConfig.webSocketConstructor) {
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         neonConfig.webSocketConstructor = require("ws");
       }
-      const adapter = new PrismaNeon({
-        connectionString: dbUrl,
-        connectionTimeoutMillis: 20000,
-      });
+      const adapter = new PrismaNeon(
+        {
+          connectionString: dbUrl,
+          connectionTimeoutMillis: 20000,
+          max: 5,
+          idleTimeoutMillis: 10000,
+        },
+        {
+          onPoolError: () => {
+            globalForPrisma.__revcoPrisma = undefined;
+          },
+        }
+      );
       globalForPrisma.__revcoPrisma = new PrismaClient({
         adapter,
         log: [...log],
@@ -72,6 +90,7 @@ export function getPrismaClient(): PrismaClient {
       });
     }
     globalForPrisma.__revcoPrismaUrl = dbUrl;
+    globalForPrisma.__revcoPrismaMode = desiredMode;
   }
   return globalForPrisma.__revcoPrisma;
 }
@@ -80,15 +99,16 @@ export function isPrismaConfigured(): boolean {
   return Boolean(getDatabaseUrl());
 }
 
-async function withNeonRetry<T>(fn: () => Promise<T>): Promise<T> {
-  const delays = [1000, 2000];
+async function withNeonRetry<T>(fn: (prisma: PrismaClient) => Promise<T>): Promise<T> {
+  const delays = [900, 1800];
   let lastError: unknown;
   for (let attempt = 0; attempt <= delays.length; attempt++) {
+    const prisma = getPrismaClient();
     try {
-      return await fn();
+      return await fn(prisma);
     } catch (err) {
       lastError = err;
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = sanitizeDiagnosticError(err);
       const isTransient =
         msg.includes("Can't reach database server") ||
         msg.includes("Please make sure your database server is running") ||
@@ -99,12 +119,20 @@ async function withNeonRetry<T>(fn: () => Promise<T>): Promise<T> {
         msg.includes("Connection terminated") ||
         msg.includes("Server has closed the connection") ||
         msg.includes("Timed out fetching a new connection") ||
+        msg.includes("Closed") ||
+        msg.includes("type=error") ||
         msg.includes("ECONNRESET") ||
+        msg.includes("ECONNREFUSED") ||
         msg.includes("ENOTFOUND") ||
         msg.includes("ETIMEDOUT") ||
         msg.includes("timed out");
       if (!isTransient || attempt === delays.length) {
         throw err;
+      }
+      const stale = globalForPrisma.__revcoPrisma;
+      globalForPrisma.__revcoPrisma = undefined;
+      if (stale) {
+        await stale.$disconnect().catch(() => {});
       }
       await new Promise((r) => setTimeout(r, delays[attempt]));
     }
@@ -300,8 +328,7 @@ function resolveBikeStatus(input: { status?: BikeStatus; is_published?: boolean 
 export const prismaRepo = {
   // ---------------- AUTH ----------------
   async verifyAdminCredentials(email: string, password: string): Promise<AdminUser | null> {
-    const prisma = getPrismaClient();
-    return withNeonRetry(async () => {
+    return withNeonRetry(async (prisma) => {
       await ensureAdminBootstrapped(prisma);
       const row = await prisma.admin.findFirst({
         where: {
@@ -321,8 +348,7 @@ export const prismaRepo = {
   },
 
   async getAdminById(id: string): Promise<AdminUser | null> {
-    const prisma = getPrismaClient();
-    return withNeonRetry(async () => {
+    return withNeonRetry(async (prisma) => {
       const row = await prisma.admin.findFirst({
         where: { id, is_active: true },
       });
@@ -338,13 +364,11 @@ export const prismaRepo = {
 
   // ---------------- MOTORCYCLES ----------------
   async countPublishedMotorcycles(): Promise<number> {
-    const prisma = getPrismaClient();
-    return withNeonRetry(() => prisma.bike.count({ where: { status: "PUBLISHED" } }));
+    return withNeonRetry((prisma) => prisma.bike.count({ where: { status: "PUBLISHED" } }));
   },
 
   async listMotorcycles(filters: MotorcycleFilters = {}): Promise<Motorcycle[]> {
-    const prisma = getPrismaClient();
-    return withNeonRetry(async () => {
+    return withNeonRetry(async (prisma) => {
       const where: Record<string, unknown> = {};
 
       if (!filters.includeUnpublished) {
@@ -405,8 +429,7 @@ export const prismaRepo = {
   },
 
   async getMotorcycleBySlug(slug: string, includeUnpublished = false): Promise<Motorcycle | null> {
-    const prisma = getPrismaClient();
-    return withNeonRetry(async () => {
+    return withNeonRetry(async (prisma) => {
       const row = await prisma.bike.findFirst({
         where: {
           OR: [{ slug }, { id: slug }],
@@ -419,8 +442,7 @@ export const prismaRepo = {
   },
 
   async getMotorcycleById(id: string): Promise<Motorcycle | null> {
-    const prisma = getPrismaClient();
-    return withNeonRetry(async () => {
+    return withNeonRetry(async (prisma) => {
       const row = await fetchBikeWithImages(prisma, id);
       return row ? mapPrismaBike(row) : null;
     });
@@ -466,7 +488,7 @@ export const prismaRepo = {
       images[0]?.url ||
       "";
 
-    const created = await prisma.bike.create({
+    const createdBike = await prisma.bike.create({
       data: {
         slug,
         brand: input.brand,
@@ -491,18 +513,25 @@ export const prismaRepo = {
         status,
         availability_status: input.availability_status,
         is_featured: Boolean(input.is_featured),
-        images: {
-          create: images.map((img, idx) => ({
-            image_url: img.url,
-            alt_text: img.alt_text || `${input.year} ${input.brand} ${input.model}`,
-            sort_order: img.sort_order ?? idx,
-            is_primary: img.is_primary || idx === 0,
-          })),
-        },
       },
-      include: { images: { orderBy: [{ sort_order: "asc" }, { created_at: "asc" }] } },
     });
 
+    if (images.length > 0) {
+      await prisma.bikeImage.createMany({
+        data: images.map((img, idx) => ({
+          bike_id: createdBike.id,
+          image_url: img.url,
+          alt_text: img.alt_text || `${input.year} ${input.brand} ${input.model}`,
+          sort_order: img.sort_order ?? idx,
+          is_primary: img.is_primary || idx === 0,
+        })),
+      });
+    }
+
+    const created = await fetchBikeWithImages(prisma, createdBike.id);
+    if (!created) {
+      throw new Error("Created motorcycle record could not be reloaded.");
+    }
     return mapPrismaBike(created);
   },
 
@@ -652,7 +681,7 @@ export const prismaRepo = {
       .toString("hex")
       .toUpperCase()}`;
 
-    const created = await prisma.sellBikeEnquiry.create({
+    const createdRow = await prisma.sellBikeEnquiry.create({
       data: {
         reference_code,
         customer_name: input.seller_name,
@@ -679,19 +708,31 @@ export const prismaRepo = {
         condition: input.condition,
         description: input.description || "",
         status: "NEW",
-        images: {
-          create: (input.image_urls || []).map((url) => ({ image_url: url })),
-        },
       },
-      include: { images: { orderBy: { created_at: "asc" } } },
     });
 
+    const imageUrls = input.image_urls || [];
+    if (imageUrls.length > 0) {
+      await prisma.enquiryImage.createMany({
+        data: imageUrls.map((url) => ({
+          enquiry_id: createdRow.id,
+          image_url: url,
+        })),
+      });
+    }
+
+    const created = await prisma.sellBikeEnquiry.findUnique({
+      where: { id: createdRow.id },
+      include: { images: { orderBy: { created_at: "asc" } } },
+    });
+    if (!created) {
+      throw new Error("Created enquiry record could not be reloaded.");
+    }
     return mapPrismaSubmission(created);
   },
 
   async listSellerSubmissions(): Promise<SellerSubmission[]> {
-    const prisma = getPrismaClient();
-    return withNeonRetry(async () => {
+    return withNeonRetry(async (prisma) => {
       const rows = await prisma.sellBikeEnquiry.findMany({
         orderBy: { created_at: "desc" },
         include: { images: { orderBy: { created_at: "asc" } } },
@@ -752,8 +793,7 @@ export const prismaRepo = {
   },
 
   async listCustomerEnquiries(): Promise<CustomerEnquiry[]> {
-    const prisma = getPrismaClient();
-    return withNeonRetry(async () => {
+    return withNeonRetry(async (prisma) => {
       const rows = await prisma.customerEnquiry.findMany({ orderBy: { created_at: "desc" } });
       return rows.map((row) => ({
         ...row,
@@ -790,8 +830,7 @@ export const prismaRepo = {
 
   // ---------------- DASHBOARD METRICS ----------------
   async getDashboardMetrics(): Promise<DashboardMetrics> {
-    const prisma = getPrismaClient();
-    return withNeonRetry(async () => {
+    return withNeonRetry(async (prisma) => {
       const [
         totalMotorcycles,
         publishedMotorcycles,
