@@ -45,12 +45,12 @@ export interface Hayabusa3DStageHandle {
 }
 
 const PRESET_LIGHTING_PROGRESS: Record<CameraPresetId, number> = {
-  front: 0.0,
+  front: 1 / 3,
   front34: 0.0,
-  side: 0.4,
-  closeup: 0.6,
-  rear34: 0.8,
-  rear: 0.8,
+  side: 2 / 3,
+  closeup: 1.0,
+  rear34: 1.0,
+  rear: 1.0,
 };
 
 interface Hayabusa3DStageProps {
@@ -424,7 +424,7 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
         if (!eng) return;
 
         if (!eng.userOverride && !eng.activeTween) {
-          const k = 0.14;
+          const k = 0.085;
           const cur = eng.currentFrame;
           const dst = eng.targetFrame;
 

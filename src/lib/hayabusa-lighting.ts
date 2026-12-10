@@ -156,32 +156,6 @@ function buildScrollLightingKeyframes(t: ComponentTargets): LightingKeyframe[] {
       beamOpacity: 0.13,
       exposure: 0.99,
     },
-    // SCENE 5 — REAR & EXHAUST VIEW (Orbits toward rear bodywork & dual exhaust)
-    {
-      spotPos: [2.55, 3.25, -2.45],
-      spotTarget: t.exhaustRear,
-      spotIntensity: 12.2,
-      spotAngle: 0.43,
-      spotPenumbra: 0.78,
-      fillIntensity: 0.58,
-      rimIntensity: 1.08,
-      hemiIntensity: 0.36,
-      beamOpacity: 0.13,
-      exposure: 0.98,
-    },
-    // SCENE 6 — FINAL THREE-QUARTER SHOWROOM FINALE
-    {
-      spotPos: [2.35, 4.1, 2.55],
-      spotTarget: t.completeBike,
-      spotIntensity: 12.8,
-      spotAngle: 0.54,
-      spotPenumbra: 0.86,
-      fillIntensity: 0.68,
-      rimIntensity: 1.12,
-      hemiIntensity: 0.42,
-      beamOpacity: 0.14,
-      exposure: 1.0,
-    },
   ];
 }
 
@@ -853,7 +827,7 @@ export class HayabusaLightingController {
 
     if (this.introActive) return;
 
-    const k = 0.11;
+    const k = 0.085;
     const cur = this.currentState;
     const dst = this.targetState;
 

@@ -110,9 +110,10 @@ export const CAMERA_PRESETS: Record<
 };
 
 /**
- * 6 Scroll-synchronized cinematic keyframes:
+ * 4 Scroll-synchronized cinematic keyframes:
  * Opening Hero frames the Hayabusa ~20% smaller with 100% of the circular metallic plinth visible,
- * then smoothly orbits through Front Design, Side Profile, Engineering Details, Rear 3/4, and Finale.
+ * then smoothly orbits through Front Design, Side Profile, and Engineering Details before
+ * transitioning seamlessly into The REVCO Philosophy.
  */
 export const SCROLL_SCENE_KEYFRAMES: CameraKeyframe[] = [
   // SCENE 01 — THE ICONIC SILHOUETTE (Balanced right-side hero, full plinth visible)
@@ -158,28 +159,6 @@ export const SCROLL_SCENE_KEYFRAMES: CameraKeyframe[] = [
     keyLightIntensity: 2.75,
     redRimIntensity: 1.3,
     exposure: 1.18,
-  },
-  // SCENE 05 — REAR THREE-QUARTER VIEW (Rear bodywork, tail, rear tyre, dual exhausts)
-  {
-    azimuthDeg: 138,
-    elevationDeg: 13.5,
-    radius: 4.55,
-    target: [0, 0.46, -0.12],
-    fov: 34,
-    keyLightIntensity: 2.4,
-    redRimIntensity: 1.25,
-    exposure: 1.14,
-  },
-  // SCENE 06 — FINAL CINEMATIC VIEW (Elevated three-quarter full-stage finale)
-  {
-    azimuthDeg: 36,
-    elevationDeg: 16.5,
-    radius: 4.95,
-    target: [0, 0.44, 0],
-    fov: 34,
-    keyLightIntensity: 3.0,
-    redRimIntensity: 1.0,
-    exposure: 1.22,
   },
 ];
 

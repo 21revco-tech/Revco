@@ -12,7 +12,7 @@ const NAV_LINKS = [
   { href: "/", label: "Home" },
   { href: "/about", label: "Our Philosophy" },
   { href: "/sell", label: "Sell Your Bike" },
-  { href: "/inventory", label: "Inventory" },
+  { href: "/inventory", label: "Buy Bike" },
   { href: "/contact", label: "Contact" },
 ];
 

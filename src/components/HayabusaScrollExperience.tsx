@@ -27,8 +27,9 @@ export interface HayabusaScene {
 }
 
 /**
- * 6-scene storytelling choreography synchronized with the persistent
- * right-side Three.js camera orbiting the Suzuki Hayabusa GSX1300R.
+ * 4-scene storytelling choreography synchronized with the persistent
+ * right-side Three.js camera orbiting the Suzuki Hayabusa GSX1300R,
+ * flowing directly into The REVCO Philosophy section.
  */
 export const HAYABUSA_SCENES: HayabusaScene[] = [
   {
@@ -51,16 +52,6 @@ export const HAYABUSA_SCENES: HayabusaScene[] = [
     id: "scene-details",
     headlineLines: ["BUILT BEYOND", "EXPECTATIONS."],
     body: "Engine architecture, sculpted exhaust, forged wheels, and radial braking precision viewed up close.",
-  },
-  {
-    id: "scene-rear",
-    headlineLines: ["EVERY ANGLE.", "EVERY DETAIL.", "EVERY EXPERIENCE."],
-    body: "Sculpted rear bodywork, commanding tyre stance, and signature exhaust geometry.",
-  },
-  {
-    id: "scene-finale",
-    headlineLines: ["EXCEPTIONAL MACHINES.", "EXTRAORDINARY JOURNEYS.", "REVCO."],
-    isFinale: true,
   },
 ];
 
@@ -105,11 +96,10 @@ export function HayabusaScrollExperience() {
         const dotEl = indicatorRefs.current[idx];
         if (txtEl) {
           gsap.set(txtEl, {
-            opacity: idx === 0 ? 1 : 0,
-            y: idx === 0 ? 0 : 28,
+            autoAlpha: idx === 0 ? 1 : 0,
+            y: idx === 0 ? 0 : 22,
             force3D: true,
             pointerEvents: idx === 0 ? "auto" : "none",
-            visibility: idx === 0 ? "visible" : "hidden",
             zIndex: idx === 0 ? 10 : 0,
           });
         }
@@ -141,9 +131,9 @@ export function HayabusaScrollExperience() {
         scrollTrigger: {
           trigger: container,
           start: "top top",
-          end: `+=${(totalScenes - 1) * 72}%`,
+          end: `+=${(totalScenes - 1) * 85}%`,
           pin: stage,
-          scrub: 0.7,
+          scrub: 1.05,
           anticipatePin: 1,
           invalidateOnRefresh: true,
           onUpdate: (self) => {
@@ -179,39 +169,38 @@ export function HayabusaScrollExperience() {
           tl.to(
             currentTxt,
             {
-              opacity: 0,
-              y: -22,
+              autoAlpha: 0,
+              y: -18,
               pointerEvents: "none",
-              visibility: "hidden",
               zIndex: 0,
-              duration: 0.42,
-              ease: "sine.in",
+              duration: 0.48,
+              ease: "power2.inOut",
               force3D: true,
             },
-            pos + 0.14
+            pos + 0.16
           );
         }
 
         if (nextTxt) {
           tl.fromTo(
             nextTxt,
-            { opacity: 0, y: 26, pointerEvents: "none", visibility: "hidden", zIndex: 0, force3D: true },
+            { autoAlpha: 0, y: 22, pointerEvents: "none", zIndex: 0, force3D: true },
             {
-              opacity: 1,
+              autoAlpha: 1,
               y: 0,
               pointerEvents: "auto",
-              visibility: "visible",
               zIndex: 10,
-              duration: 0.56,
-              ease: "sine.out",
+              duration: 0.58,
+              ease: "power2.out",
               force3D: true,
             },
-            pos + 0.5
+            pos + 0.44
           );
         }
       }
 
-      tl.to({}, { duration: 0.35 });
+      // Brief settle on Slide 4 before smoothly unpinning into The REVCO Philosophy
+      tl.to({}, { duration: 0.25 });
     });
 
     return () => {
@@ -364,7 +353,7 @@ export function HayabusaScrollExperience() {
                         disabled={exploreLoading}
                         className="group inline-flex items-center gap-3 bg-white px-7 py-4 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#0A0A0A] transition-colors duration-300 hover:bg-[#D7192D] hover:text-white disabled:opacity-70 cursor-pointer"
                       >
-                        <span>{exploreLoading ? "Checking Inventory..." : "Explore REVCO"}</span>
+                        <span>{exploreLoading ? "Checking Inventory..." : "Buy Bike"}</span>
                         <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
                       </button>
 
@@ -495,7 +484,7 @@ export function HayabusaScrollExperience() {
                 disabled={exploreLoading}
                 className="inline-flex items-center justify-center gap-2.5 bg-white px-6 py-4 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#0A0A0A] disabled:opacity-70 cursor-pointer"
               >
-                <span>{exploreLoading ? "Checking Inventory..." : "Explore REVCO"}</span>
+                <span>{exploreLoading ? "Checking Inventory..." : "Buy Bike"}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
               <Link
