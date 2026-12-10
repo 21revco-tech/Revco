@@ -1,10 +1,20 @@
 import { NextResponse } from "next/server";
 import { createAdminSession } from "@/lib/auth";
-import { getRepo } from "@/lib/db";
+import { getDbBackend, getRepo } from "@/lib/db";
 import { adminLoginSchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
   try {
+    if (process.env.VERCEL && getDbBackend() === "sqlite") {
+      return NextResponse.json(
+        {
+          error:
+            "Database not configured on Vercel. Add DATABASE_URL, REVCO_ADMIN_EMAIL, REVCO_ADMIN_PASSWORD, REVCO_SESSION_SECRET, and CLOUDINARY_URL in Vercel Environment Variables and redeploy.",
+        },
+        { status: 500 }
+      );
+    }
+
     const body = await request.json();
     const parsed = adminLoginSchema.safeParse(body);
     if (!parsed.success) {

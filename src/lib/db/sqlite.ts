@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import fs from "fs";
+import os from "os";
 import path from "path";
 import type {
   AdminUser,
@@ -29,9 +30,17 @@ let dbInstance: SqliteDb | null = null;
 function getDb(): SqliteDb {
   if (dbInstance) return dbInstance;
 
-  const dataDir = path.join(process.cwd(), "data");
-  if (!fs.existsSync(dataDir)) {
-    fs.mkdirSync(dataDir, { recursive: true });
+  let dataDir = path.join(process.cwd(), "data");
+  try {
+    if (!fs.existsSync(dataDir)) {
+      fs.mkdirSync(dataDir, { recursive: true });
+    }
+    fs.accessSync(dataDir, fs.constants.W_OK);
+  } catch {
+    dataDir = path.join(os.tmpdir(), "revco-data");
+    if (!fs.existsSync(dataDir)) {
+      fs.mkdirSync(dataDir, { recursive: true });
+    }
   }
   const dbPath = path.join(dataDir, "revco.db");
   const db = new DatabaseSync(dbPath);

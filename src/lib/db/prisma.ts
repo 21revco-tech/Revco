@@ -34,17 +34,62 @@ export function isPrismaConfigured(): boolean {
   return Boolean(process.env.DATABASE_URL && process.env.DATABASE_URL.trim().length > 0);
 }
 
+async function withNeonRetry<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    const isTransient =
+      msg.includes("Can't reach database server") ||
+      msg.includes("P1001") ||
+      msg.includes("Connection terminated") ||
+      msg.includes("ECONNRESET");
+    if (!isTransient) throw err;
+    await new Promise((r) => setTimeout(r, 1400));
+    return fn();
+  }
+}
+
 async function ensureAdminBootstrapped(prisma: PrismaClient): Promise<void> {
   if (globalForPrisma.__revcoAdminBootstrapped) return;
+
+  const envEmail = process.env.REVCO_ADMIN_EMAIL?.toLowerCase().trim();
+  const envPassword = process.env.REVCO_ADMIN_PASSWORD?.trim();
+
+  if (envEmail && envPassword) {
+    const existing = await prisma.admin.findFirst({
+      where: { email: { equals: envEmail, mode: "insensitive" } },
+    });
+    if (!existing) {
+      await prisma.admin.create({
+        data: {
+          email: envEmail,
+          full_name: "REVCO Concierge Admin",
+          password_hash: hashPassword(envPassword),
+          role: "super_admin",
+          is_active: true,
+        },
+      });
+    } else if (!verifyPassword(envPassword, existing.password_hash) || !existing.is_active) {
+      await prisma.admin.update({
+        where: { id: existing.id },
+        data: {
+          password_hash: hashPassword(envPassword),
+          is_active: true,
+        },
+      });
+    }
+    globalForPrisma.__revcoAdminBootstrapped = true;
+    return;
+  }
+
   const count = await prisma.admin.count();
   if (count === 0) {
-    const email = (process.env.REVCO_ADMIN_EMAIL || "admin@revco.in").toLowerCase().trim();
-    const password = process.env.REVCO_ADMIN_PASSWORD || "RevcoAdmin#2026";
     await prisma.admin.create({
       data: {
-        email,
+        email: "admin@revco.in",
         full_name: "REVCO Concierge Admin",
-        password_hash: hashPassword(password),
+        password_hash: hashPassword("RevcoAdmin#2026"),
         role: "super_admin",
         is_active: true,
       },
@@ -194,35 +239,39 @@ export const prismaRepo = {
   // ---------------- AUTH ----------------
   async verifyAdminCredentials(email: string, password: string): Promise<AdminUser | null> {
     const prisma = getPrismaClient();
-    await ensureAdminBootstrapped(prisma);
-    const row = await prisma.admin.findFirst({
-      where: {
-        email: { equals: email.trim(), mode: "insensitive" },
-        is_active: true,
-      },
+    return withNeonRetry(async () => {
+      await ensureAdminBootstrapped(prisma);
+      const row = await prisma.admin.findFirst({
+        where: {
+          email: { equals: email.trim(), mode: "insensitive" },
+          is_active: true,
+        },
+      });
+      if (!row) return null;
+      if (!verifyPassword(password, row.password_hash)) return null;
+      return {
+        id: row.id,
+        email: row.email,
+        full_name: row.full_name,
+        role: row.role as "super_admin" | "admin",
+      };
     });
-    if (!row) return null;
-    if (!verifyPassword(password, row.password_hash)) return null;
-    return {
-      id: row.id,
-      email: row.email,
-      full_name: row.full_name,
-      role: row.role as "super_admin" | "admin",
-    };
   },
 
   async getAdminById(id: string): Promise<AdminUser | null> {
     const prisma = getPrismaClient();
-    const row = await prisma.admin.findFirst({
-      where: { id, is_active: true },
+    return withNeonRetry(async () => {
+      const row = await prisma.admin.findFirst({
+        where: { id, is_active: true },
+      });
+      if (!row) return null;
+      return {
+        id: row.id,
+        email: row.email,
+        full_name: row.full_name,
+        role: row.role as "super_admin" | "admin",
+      };
     });
-    if (!row) return null;
-    return {
-      id: row.id,
-      email: row.email,
-      full_name: row.full_name,
-      role: row.role as "super_admin" | "admin",
-    };
   },
 
   // ---------------- MOTORCYCLES ----------------
