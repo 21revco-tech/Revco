@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { getRepo } from "@/lib/db";
+import { readEnv } from "@/lib/env";
 import type { AdminUser } from "@/types/revco";
 
 export const ADMIN_SESSION_COOKIE = "revco_admin_session";
@@ -9,7 +10,7 @@ const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
 
 function getSessionSecret(): string {
   return (
-    process.env.REVCO_SESSION_SECRET ||
+    readEnv("REVCO_SESSION_SECRET") ||
     "revco-dev-fallback-secret-replace-in-production-39a81f2c"
   );
 }

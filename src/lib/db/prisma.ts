@@ -14,24 +14,46 @@ import type {
   SubmissionStatus,
 } from "@/types/revco";
 import { slugifyBike } from "@/lib/constants";
+import { readEnv } from "@/lib/env";
 import { hashPassword, verifyPassword } from "@/lib/password";
 
 const globalForPrisma = globalThis as unknown as {
   __revcoPrisma?: PrismaClient;
+  __revcoPrismaUrl?: string;
   __revcoAdminBootstrapped?: boolean;
 };
 
+export function getDatabaseUrl(): string | undefined {
+  const raw = readEnv("DATABASE_URL");
+  if (!raw) return undefined;
+  try {
+    const parsed = new URL(raw);
+    if (!parsed.searchParams.has("connect_timeout")) {
+      parsed.searchParams.set("connect_timeout", "20");
+    }
+    if (!parsed.searchParams.has("pool_timeout")) {
+      parsed.searchParams.set("pool_timeout", "20");
+    }
+    return parsed.toString();
+  } catch {
+    return raw;
+  }
+}
+
 export function getPrismaClient(): PrismaClient {
-  if (!globalForPrisma.__revcoPrisma) {
+  const dbUrl = getDatabaseUrl();
+  if (!globalForPrisma.__revcoPrisma || globalForPrisma.__revcoPrismaUrl !== dbUrl) {
     globalForPrisma.__revcoPrisma = new PrismaClient({
+      ...(dbUrl ? { datasources: { db: { url: dbUrl } } } : {}),
       log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
     });
+    globalForPrisma.__revcoPrismaUrl = dbUrl;
   }
   return globalForPrisma.__revcoPrisma;
 }
 
 export function isPrismaConfigured(): boolean {
-  return Boolean(process.env.DATABASE_URL && process.env.DATABASE_URL.trim().length > 0);
+  return Boolean(getDatabaseUrl());
 }
 
 async function withNeonRetry<T>(fn: () => Promise<T>): Promise<T> {
@@ -45,13 +67,16 @@ async function withNeonRetry<T>(fn: () => Promise<T>): Promise<T> {
       const msg = err instanceof Error ? err.message : String(err);
       const isTransient =
         msg.includes("Can't reach database server") ||
+        msg.includes("Please make sure your database server is running") ||
         msg.includes("P1001") ||
         msg.includes("P1002") ||
         msg.includes("P1008") ||
         msg.includes("P1017") ||
         msg.includes("Connection terminated") ||
         msg.includes("Server has closed the connection") ||
+        msg.includes("Timed out fetching a new connection") ||
         msg.includes("ECONNRESET") ||
+        msg.includes("ENOTFOUND") ||
         msg.includes("ETIMEDOUT") ||
         msg.includes("timed out");
       if (!isTransient || attempt === delays.length) {
@@ -66,8 +91,8 @@ async function withNeonRetry<T>(fn: () => Promise<T>): Promise<T> {
 async function ensureAdminBootstrapped(prisma: PrismaClient): Promise<void> {
   if (globalForPrisma.__revcoAdminBootstrapped) return;
 
-  const envEmail = process.env.REVCO_ADMIN_EMAIL?.toLowerCase().trim();
-  const envPassword = process.env.REVCO_ADMIN_PASSWORD?.trim();
+  const envEmail = readEnv("REVCO_ADMIN_EMAIL")?.toLowerCase();
+  const envPassword = readEnv("REVCO_ADMIN_PASSWORD");
 
   if (envEmail && envPassword) {
     const existing = await prisma.admin.findFirst({

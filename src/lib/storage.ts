@@ -3,6 +3,7 @@ import fs from "fs/promises";
 import path from "path";
 import { isPrismaConfigured } from "@/lib/db/prisma";
 import { getSupabaseAdminClient, isSupabaseConfigured } from "@/lib/db/supabase";
+import { readEnv } from "@/lib/env";
 
 const ALLOWED_MIME_TYPES: Record<string, string> = {
   "image/jpeg": ".jpg",
@@ -34,7 +35,7 @@ function getCloudinaryConfig(): {
   apiKey: string;
   apiSecret: string;
 } | null {
-  const cloudinaryUrl = process.env.CLOUDINARY_URL?.trim();
+  const cloudinaryUrl = readEnv("CLOUDINARY_URL");
   if (cloudinaryUrl) {
     try {
       const parsed = new URL(cloudinaryUrl);
@@ -50,9 +51,9 @@ function getCloudinaryConfig(): {
     }
   }
 
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
-  const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
-  const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+  const cloudName = readEnv("CLOUDINARY_CLOUD_NAME");
+  const apiKey = readEnv("CLOUDINARY_API_KEY");
+  const apiSecret = readEnv("CLOUDINARY_API_SECRET");
   if (cloudName && apiKey && apiSecret) {
     return { cloudName, apiKey, apiSecret };
   }

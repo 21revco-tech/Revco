@@ -2,6 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getDbBackend, getRepo } from "@/lib/db";
+import { sanitizeDiagnosticError } from "@/lib/env";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { ComingSoonInventory } from "@/components/ComingSoonInventory";
@@ -34,6 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function InventoryPage() {
   let initialBikes: Motorcycle[] = [];
   let dbError = false;
+  let dbErrorDetail = "";
   const missingVercelDb = Boolean(process.env.VERCEL && getDbBackend() === "sqlite");
 
   if (missingVercelDb) {
@@ -46,6 +48,7 @@ export default async function InventoryPage() {
     } catch (err) {
       console.error("Failed to fetch published inventory:", err);
       dbError = true;
+      dbErrorDetail = sanitizeDiagnosticError(err);
     }
   }
 
@@ -66,6 +69,11 @@ export default async function InventoryPage() {
                 ? "Database environment variables (DATABASE_URL) have not been configured in Vercel Project Settings yet. Add your Neon connection string and redeploy."
                 : "Our database is temporarily unavailable. Please verify the database connection or contact the REVCO concierge directly."}
             </p>
+            {dbErrorDetail && (
+              <p className="mt-2 font-mono text-[11px] text-[#E31837]/90">
+                {dbErrorDetail}
+              </p>
+            )}
             <div className="mt-6 flex justify-center gap-3">
               <Link
                 href="/"

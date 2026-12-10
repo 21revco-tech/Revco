@@ -17,6 +17,7 @@ import type {
   SubmissionStatus,
 } from "@/types/revco";
 import { slugifyBike } from "@/lib/constants";
+import { readEnv } from "@/lib/env";
 import { hashPassword, verifyPassword } from "@/lib/password";
 
 // Use Node native built-in SQLite lazily inside getDb() (zero native compilation required)
@@ -196,8 +197,8 @@ function initSchema(db: SqliteDb) {
 function seedAdminIfNeeded(db: SqliteDb) {
   const adminCount = db.prepare("SELECT COUNT(*) as c FROM admin_users").get() as { c: number };
   if (adminCount.c === 0) {
-    const email = (process.env.REVCO_ADMIN_EMAIL || "admin@revco.in").toLowerCase().trim();
-    const password = process.env.REVCO_ADMIN_PASSWORD || "RevcoAdmin#2026";
+    const email = (readEnv("REVCO_ADMIN_EMAIL") || "admin@revco.in").toLowerCase();
+    const password = readEnv("REVCO_ADMIN_PASSWORD") || "RevcoAdmin#2026";
     const now = new Date().toISOString();
     db.prepare(
       `INSERT INTO admin_users (id, email, full_name, password_hash, role, is_active, created_at)

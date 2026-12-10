@@ -3,13 +3,14 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Lock, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Lock, ShieldCheck } from "lucide-react";
 import { RevcoLogo } from "@/components/RevcoLogo";
 
 export default function AdminLoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -88,17 +89,33 @@ export default function AdminLoginPage() {
             >
               Password
             </label>
-            <input
-              id="admin-password"
-              required
-              suppressHydrationWarning
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••••••"
-              className="mt-2 w-full border border-white/15 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-[#68686C] focus:border-white focus:outline-none"
-            />
+            <div className="relative mt-2">
+              <input
+                id="admin-password"
+                required
+                suppressHydrationWarning
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••••••"
+                className="w-full border border-white/15 bg-white/5 px-4 py-3 pr-11 text-sm text-white placeholder:text-[#68686C] focus:border-white focus:outline-none"
+              />
+              <button
+                type="button"
+                suppressHydrationWarning
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                title={showPassword ? "Hide password" : "Show password"}
+                className="absolute inset-y-0 right-0 flex items-center px-3.5 text-[#A5A5A5] transition-colors hover:text-white cursor-pointer"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            </div>
           </div>
 
           {error && (

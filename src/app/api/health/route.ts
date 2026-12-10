@@ -1,19 +1,20 @@
 import { NextResponse } from "next/server";
 import { getDbBackend, getRepo } from "@/lib/db";
+import { readEnv, sanitizeDiagnosticError } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   const backend = getDbBackend();
-  const hasDatabaseUrl = Boolean(process.env.DATABASE_URL?.trim());
+  const hasDatabaseUrl = Boolean(readEnv("DATABASE_URL"));
   const hasCloudinary = Boolean(
-    process.env.CLOUDINARY_URL?.trim() ||
-      (process.env.CLOUDINARY_CLOUD_NAME &&
-        process.env.CLOUDINARY_API_KEY &&
-        process.env.CLOUDINARY_API_SECRET)
+    readEnv("CLOUDINARY_URL") ||
+      (readEnv("CLOUDINARY_CLOUD_NAME") &&
+        readEnv("CLOUDINARY_API_KEY") &&
+        readEnv("CLOUDINARY_API_SECRET"))
   );
   const hasAdminEnv = Boolean(
-    process.env.REVCO_ADMIN_EMAIL?.trim() && process.env.REVCO_ADMIN_PASSWORD?.trim()
+    readEnv("REVCO_ADMIN_EMAIL") && readEnv("REVCO_ADMIN_PASSWORD")
   );
 
   try {
@@ -28,7 +29,6 @@ export async function GET() {
       publishedCount,
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Database check failed";
     return NextResponse.json(
       {
         ok: false,
@@ -36,7 +36,7 @@ export async function GET() {
         hasDatabaseUrl,
         hasCloudinary,
         hasAdminEnv,
-        error: message.split("\n")[0],
+        error: sanitizeDiagnosticError(err),
       },
       { status: 500 }
     );

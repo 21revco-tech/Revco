@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminSession } from "@/lib/auth";
 import { getDbBackend, getRepo } from "@/lib/db";
+import { sanitizeDiagnosticError } from "@/lib/env";
 import { adminLoginSchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
@@ -43,6 +44,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ admin });
   } catch (err) {
     console.error("Admin login error:", err);
-    return NextResponse.json({ error: "Authentication failed." }, { status: 500 });
+    const detail = sanitizeDiagnosticError(err);
+    return NextResponse.json(
+      { error: `Authentication failed: ${detail}` },
+      { status: 500 }
+    );
   }
 }
