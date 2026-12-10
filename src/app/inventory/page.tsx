@@ -1,7 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getRepo } from "@/lib/db";
+import { getDbBackend, getRepo } from "@/lib/db";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { ComingSoonInventory } from "@/components/ComingSoonInventory";
@@ -34,13 +34,19 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function InventoryPage() {
   let initialBikes: Motorcycle[] = [];
   let dbError = false;
+  const missingVercelDb = Boolean(process.env.VERCEL && getDbBackend() === "sqlite");
 
-  try {
-    const repo = getRepo();
-    initialBikes = await repo.listMotorcycles({ sort: "newest" });
-  } catch (err) {
-    console.error("Failed to fetch published inventory:", err);
+  if (missingVercelDb) {
+    console.error("Vercel deployment missing DATABASE_URL environment variable.");
     dbError = true;
+  } else {
+    try {
+      const repo = getRepo();
+      initialBikes = await repo.listMotorcycles({ sort: "newest" });
+    } catch (err) {
+      console.error("Failed to fetch published inventory:", err);
+      dbError = true;
+    }
   }
 
   if (dbError) {
@@ -56,8 +62,9 @@ export default async function InventoryPage() {
               Unable to Connect to Inventory Database
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-[#A5A5A5]">
-              Our database is temporarily unavailable. Please verify the database connection or
-              contact the REVCO concierge directly.
+              {missingVercelDb
+                ? "Database environment variables (DATABASE_URL) have not been configured in Vercel Project Settings yet. Add your Neon connection string and redeploy."
+                : "Our database is temporarily unavailable. Please verify the database connection or contact the REVCO concierge directly."}
             </p>
             <div className="mt-6 flex justify-center gap-3">
               <Link

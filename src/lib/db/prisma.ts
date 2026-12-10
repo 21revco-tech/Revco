@@ -35,19 +35,32 @@ export function isPrismaConfigured(): boolean {
 }
 
 async function withNeonRetry<T>(fn: () => Promise<T>): Promise<T> {
-  try {
-    return await fn();
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    const isTransient =
-      msg.includes("Can't reach database server") ||
-      msg.includes("P1001") ||
-      msg.includes("Connection terminated") ||
-      msg.includes("ECONNRESET");
-    if (!isTransient) throw err;
-    await new Promise((r) => setTimeout(r, 1400));
-    return fn();
+  const delays = [1000, 2000];
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= delays.length; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastError = err;
+      const msg = err instanceof Error ? err.message : String(err);
+      const isTransient =
+        msg.includes("Can't reach database server") ||
+        msg.includes("P1001") ||
+        msg.includes("P1002") ||
+        msg.includes("P1008") ||
+        msg.includes("P1017") ||
+        msg.includes("Connection terminated") ||
+        msg.includes("Server has closed the connection") ||
+        msg.includes("ECONNRESET") ||
+        msg.includes("ETIMEDOUT") ||
+        msg.includes("timed out");
+      if (!isTransient || attempt === delays.length) {
+        throw err;
+      }
+      await new Promise((r) => setTimeout(r, delays[attempt]));
+    }
   }
+  throw lastError;
 }
 
 async function ensureAdminBootstrapped(prisma: PrismaClient): Promise<void> {
@@ -277,85 +290,91 @@ export const prismaRepo = {
   // ---------------- MOTORCYCLES ----------------
   async countPublishedMotorcycles(): Promise<number> {
     const prisma = getPrismaClient();
-    return prisma.bike.count({ where: { status: "PUBLISHED" } });
+    return withNeonRetry(() => prisma.bike.count({ where: { status: "PUBLISHED" } }));
   },
 
   async listMotorcycles(filters: MotorcycleFilters = {}): Promise<Motorcycle[]> {
     const prisma = getPrismaClient();
-    const where: Record<string, unknown> = {};
+    return withNeonRetry(async () => {
+      const where: Record<string, unknown> = {};
 
-    if (!filters.includeUnpublished) {
-      where.status = "PUBLISHED";
-    }
-    if (filters.featuredOnly) {
-      where.is_featured = true;
-    }
-    if (filters.brand && filters.brand !== "all") {
-      where.brand = { equals: filters.brand, mode: "insensitive" };
-    }
-    if (typeof filters.minPrice === "number" || typeof filters.maxPrice === "number") {
-      where.asking_price = {
-        ...(typeof filters.minPrice === "number" ? { gte: filters.minPrice } : {}),
-        ...(typeof filters.maxPrice === "number" ? { lte: filters.maxPrice } : {}),
-      };
-    }
-    if (typeof filters.minYear === "number" || typeof filters.maxYear === "number") {
-      where.manufacturing_year = {
-        ...(typeof filters.minYear === "number" ? { gte: filters.minYear } : {}),
-        ...(typeof filters.maxYear === "number" ? { lte: filters.maxYear } : {}),
-      };
-    }
-    if (typeof filters.minCc === "number" || typeof filters.maxCc === "number") {
-      where.engine_capacity = {
-        ...(typeof filters.minCc === "number" ? { gte: filters.minCc } : {}),
-        ...(typeof filters.maxCc === "number" ? { lte: filters.maxCc } : {}),
-      };
-    }
-    if (typeof filters.maxKm === "number") {
-      where.kilometres_driven = { lte: filters.maxKm };
-    }
-    if (filters.availability && filters.availability !== "all") {
-      where.availability_status = filters.availability;
-    }
-    if (filters.search && filters.search.trim()) {
-      const q = filters.search.trim();
-      where.OR = [
-        { brand: { contains: q, mode: "insensitive" } },
-        { model: { contains: q, mode: "insensitive" } },
-        { colour: { contains: q, mode: "insensitive" } },
-        { registration_location: { contains: q, mode: "insensitive" } },
-      ];
-    }
+      if (!filters.includeUnpublished) {
+        where.status = "PUBLISHED";
+      }
+      if (filters.featuredOnly) {
+        where.is_featured = true;
+      }
+      if (filters.brand && filters.brand !== "all") {
+        where.brand = { equals: filters.brand, mode: "insensitive" };
+      }
+      if (typeof filters.minPrice === "number" || typeof filters.maxPrice === "number") {
+        where.asking_price = {
+          ...(typeof filters.minPrice === "number" ? { gte: filters.minPrice } : {}),
+          ...(typeof filters.maxPrice === "number" ? { lte: filters.maxPrice } : {}),
+        };
+      }
+      if (typeof filters.minYear === "number" || typeof filters.maxYear === "number") {
+        where.manufacturing_year = {
+          ...(typeof filters.minYear === "number" ? { gte: filters.minYear } : {}),
+          ...(typeof filters.maxYear === "number" ? { lte: filters.maxYear } : {}),
+        };
+      }
+      if (typeof filters.minCc === "number" || typeof filters.maxCc === "number") {
+        where.engine_capacity = {
+          ...(typeof filters.minCc === "number" ? { gte: filters.minCc } : {}),
+          ...(typeof filters.maxCc === "number" ? { lte: filters.maxCc } : {}),
+        };
+      }
+      if (typeof filters.maxKm === "number") {
+        where.kilometres_driven = { lte: filters.maxKm };
+      }
+      if (filters.availability && filters.availability !== "all") {
+        where.availability_status = filters.availability;
+      }
+      if (filters.search && filters.search.trim()) {
+        const q = filters.search.trim();
+        where.OR = [
+          { brand: { contains: q, mode: "insensitive" } },
+          { model: { contains: q, mode: "insensitive" } },
+          { colour: { contains: q, mode: "insensitive" } },
+          { registration_location: { contains: q, mode: "insensitive" } },
+        ];
+      }
 
-    let orderBy: Record<string, "asc" | "desc"> = { created_at: "desc" };
-    if (filters.sort === "price_asc") orderBy = { asking_price: "asc" };
-    if (filters.sort === "price_desc") orderBy = { asking_price: "desc" };
+      let orderBy: Record<string, "asc" | "desc"> = { created_at: "desc" };
+      if (filters.sort === "price_asc") orderBy = { asking_price: "asc" };
+      if (filters.sort === "price_desc") orderBy = { asking_price: "desc" };
 
-    const rows = await prisma.bike.findMany({
-      where,
-      orderBy,
-      include: { images: { orderBy: [{ sort_order: "asc" }, { created_at: "asc" }] } },
+      const rows = await prisma.bike.findMany({
+        where,
+        orderBy,
+        include: { images: { orderBy: [{ sort_order: "asc" }, { created_at: "asc" }] } },
+      });
+
+      return rows.map(mapPrismaBike);
     });
-
-    return rows.map(mapPrismaBike);
   },
 
   async getMotorcycleBySlug(slug: string, includeUnpublished = false): Promise<Motorcycle | null> {
     const prisma = getPrismaClient();
-    const row = await prisma.bike.findFirst({
-      where: {
-        OR: [{ slug }, { id: slug }],
-        ...(includeUnpublished ? {} : { status: "PUBLISHED" }),
-      },
-      include: { images: { orderBy: [{ sort_order: "asc" }, { created_at: "asc" }] } },
+    return withNeonRetry(async () => {
+      const row = await prisma.bike.findFirst({
+        where: {
+          OR: [{ slug }, { id: slug }],
+          ...(includeUnpublished ? {} : { status: "PUBLISHED" }),
+        },
+        include: { images: { orderBy: [{ sort_order: "asc" }, { created_at: "asc" }] } },
+      });
+      return row ? mapPrismaBike(row) : null;
     });
-    return row ? mapPrismaBike(row) : null;
   },
 
   async getMotorcycleById(id: string): Promise<Motorcycle | null> {
     const prisma = getPrismaClient();
-    const row = await fetchBikeWithImages(prisma, id);
-    return row ? mapPrismaBike(row) : null;
+    return withNeonRetry(async () => {
+      const row = await fetchBikeWithImages(prisma, id);
+      return row ? mapPrismaBike(row) : null;
+    });
   },
 
   async createMotorcycle(input: {
@@ -623,11 +642,13 @@ export const prismaRepo = {
 
   async listSellerSubmissions(): Promise<SellerSubmission[]> {
     const prisma = getPrismaClient();
-    const rows = await prisma.sellBikeEnquiry.findMany({
-      orderBy: { created_at: "desc" },
-      include: { images: { orderBy: { created_at: "asc" } } },
+    return withNeonRetry(async () => {
+      const rows = await prisma.sellBikeEnquiry.findMany({
+        orderBy: { created_at: "desc" },
+        include: { images: { orderBy: { created_at: "asc" } } },
+      });
+      return rows.map(mapPrismaSubmission);
     });
-    return rows.map(mapPrismaSubmission);
   },
 
   async updateSellerSubmission(
@@ -683,14 +704,16 @@ export const prismaRepo = {
 
   async listCustomerEnquiries(): Promise<CustomerEnquiry[]> {
     const prisma = getPrismaClient();
-    const rows = await prisma.customerEnquiry.findMany({ orderBy: { created_at: "desc" } });
-    return rows.map((row) => ({
-      ...row,
-      source: row.source as "bike_detail" | "contact_page",
-      status: row.status as EnquiryStatus,
-      created_at: row.created_at.toISOString(),
-      updated_at: row.updated_at.toISOString(),
-    }));
+    return withNeonRetry(async () => {
+      const rows = await prisma.customerEnquiry.findMany({ orderBy: { created_at: "desc" } });
+      return rows.map((row) => ({
+        ...row,
+        source: row.source as "bike_detail" | "contact_page",
+        status: row.status as EnquiryStatus,
+        created_at: row.created_at.toISOString(),
+        updated_at: row.updated_at.toISOString(),
+      }));
+    });
   },
 
   async updateCustomerEnquiry(
@@ -719,41 +742,43 @@ export const prismaRepo = {
   // ---------------- DASHBOARD METRICS ----------------
   async getDashboardMetrics(): Promise<DashboardMetrics> {
     const prisma = getPrismaClient();
-    const [
-      totalMotorcycles,
-      publishedMotorcycles,
-      draftMotorcycles,
-      unpublishedMotorcycles,
-      availableMotorcycles,
-      reservedMotorcycles,
-      soldMotorcycles,
-      totalSellerSubmissions,
-      newSellerSubmissions,
-      newCustomerEnquiries,
-    ] = await Promise.all([
-      prisma.bike.count(),
-      prisma.bike.count({ where: { status: "PUBLISHED" } }),
-      prisma.bike.count({ where: { status: "DRAFT" } }),
-      prisma.bike.count({ where: { status: "UNPUBLISHED" } }),
-      prisma.bike.count({ where: { availability_status: "available" } }),
-      prisma.bike.count({ where: { availability_status: "reserved" } }),
-      prisma.bike.count({ where: { availability_status: "sold" } }),
-      prisma.sellBikeEnquiry.count(),
-      prisma.sellBikeEnquiry.count({ where: { status: "NEW" } }),
-      prisma.customerEnquiry.count({ where: { status: "new" } }),
-    ]);
+    return withNeonRetry(async () => {
+      const [
+        totalMotorcycles,
+        publishedMotorcycles,
+        draftMotorcycles,
+        unpublishedMotorcycles,
+        availableMotorcycles,
+        reservedMotorcycles,
+        soldMotorcycles,
+        totalSellerSubmissions,
+        newSellerSubmissions,
+        newCustomerEnquiries,
+      ] = await Promise.all([
+        prisma.bike.count(),
+        prisma.bike.count({ where: { status: "PUBLISHED" } }),
+        prisma.bike.count({ where: { status: "DRAFT" } }),
+        prisma.bike.count({ where: { status: "UNPUBLISHED" } }),
+        prisma.bike.count({ where: { availability_status: "available" } }),
+        prisma.bike.count({ where: { availability_status: "reserved" } }),
+        prisma.bike.count({ where: { availability_status: "sold" } }),
+        prisma.sellBikeEnquiry.count(),
+        prisma.sellBikeEnquiry.count({ where: { status: "NEW" } }),
+        prisma.customerEnquiry.count({ where: { status: "new" } }),
+      ]);
 
-    return {
-      totalMotorcycles,
-      publishedMotorcycles,
-      draftMotorcycles,
-      unpublishedMotorcycles,
-      availableMotorcycles,
-      reservedMotorcycles,
-      soldMotorcycles,
-      totalSellerSubmissions,
-      newSellerSubmissions,
-      newCustomerEnquiries,
-    };
+      return {
+        totalMotorcycles,
+        publishedMotorcycles,
+        draftMotorcycles,
+        unpublishedMotorcycles,
+        availableMotorcycles,
+        reservedMotorcycles,
+        soldMotorcycles,
+        totalSellerSubmissions,
+        newSellerSubmissions,
+        newCustomerEnquiries,
+      };
+    });
   },
 };

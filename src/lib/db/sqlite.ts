@@ -19,16 +19,18 @@ import type {
 import { slugifyBike } from "@/lib/constants";
 import { hashPassword, verifyPassword } from "@/lib/password";
 
-// Use Node native built-in SQLite (zero native compilation required)
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { DatabaseSync } = require("node:sqlite") as typeof import("node:sqlite");
+// Use Node native built-in SQLite lazily inside getDb() (zero native compilation required)
+import type { DatabaseSync as NodeDatabaseSync } from "node:sqlite";
 
-type SqliteDb = InstanceType<typeof DatabaseSync>;
+type SqliteDb = NodeDatabaseSync;
 
 let dbInstance: SqliteDb | null = null;
 
 function getDb(): SqliteDb {
   if (dbInstance) return dbInstance;
+
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { DatabaseSync } = require("node:sqlite") as typeof import("node:sqlite");
 
   let dataDir = path.join(process.cwd(), "data");
   try {
