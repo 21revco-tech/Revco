@@ -1,4 +1,6 @@
 import crypto from "crypto";
+import { neonConfig } from "@neondatabase/serverless";
+import { PrismaNeon } from "@prisma/adapter-neon";
 import { PrismaClient, type BikeStatus as PrismaBikeStatus, type SellEnquiryStatus } from "@prisma/client";
 import type {
   AdminUser,
@@ -43,10 +45,32 @@ export function getDatabaseUrl(): string | undefined {
 export function getPrismaClient(): PrismaClient {
   const dbUrl = getDatabaseUrl();
   if (!globalForPrisma.__revcoPrisma || globalForPrisma.__revcoPrismaUrl !== dbUrl) {
-    globalForPrisma.__revcoPrisma = new PrismaClient({
-      ...(dbUrl ? { datasources: { db: { url: dbUrl } } } : {}),
-      log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
-    });
+    const log =
+      process.env.NODE_ENV === "development"
+        ? (["error", "warn"] as const)
+        : (["error"] as const);
+
+    if (dbUrl && dbUrl.includes("neon.tech")) {
+      // Connect to Neon over HTTPS/WebSockets (port 443) so serverless platforms like Vercel
+      // never fail on raw TCP port 5432 or SCRAM channel_binding handshakes.
+      if (!neonConfig.webSocketConstructor) {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        neonConfig.webSocketConstructor = require("ws");
+      }
+      const adapter = new PrismaNeon({
+        connectionString: dbUrl,
+        connectionTimeoutMillis: 20000,
+      });
+      globalForPrisma.__revcoPrisma = new PrismaClient({
+        adapter,
+        log: [...log],
+      });
+    } else {
+      globalForPrisma.__revcoPrisma = new PrismaClient({
+        ...(dbUrl ? { datasources: { db: { url: dbUrl } } } : {}),
+        log: [...log],
+      });
+    }
     globalForPrisma.__revcoPrismaUrl = dbUrl;
   }
   return globalForPrisma.__revcoPrisma;
