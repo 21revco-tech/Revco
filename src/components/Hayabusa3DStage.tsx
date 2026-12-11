@@ -297,10 +297,10 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
       const computeDistanceScale = (w: number, h: number) => {
         const aspect = w / Math.max(h, 1);
         if (!rightOffsetFraming || w < 1024) {
-          return aspect < 1.0 ? 1.38 : aspect < 1.35 ? 1.2 : 1.08;
+          return aspect < 0.7 ? 1.56 : aspect < 1.0 ? 1.38 : aspect < 1.35 ? 1.2 : 1.08;
         }
-        if (aspect < 1.45) return 1.22;
-        if (aspect < 1.65) return 1.06;
+        if (aspect < 1.45) return 1.16;
+        if (aspect < 1.65) return 1.04;
         return 1.0;
       };
 
@@ -309,9 +309,9 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
         const aspect = w / Math.max(h, 1);
         const scrollRatio = aspect >= 1.55 ? 0.165 : 0.145;
         if (!continuousRevolve) return scrollRatio;
-        // Hero scene (scrollProgress ~ 0): push motorcycle further right into background
-        // so the centered headline commands primary visual priority without overlap.
-        const heroRatio = aspect >= 1.55 ? 0.24 : 0.21;
+        // Hero scene (scrollProgress ~ 0): keep motorcycle centered directly behind the headline,
+        // then ease smoothly onto the right side for Scenes 02–05 as the user scrolls.
+        const heroRatio = 0;
         const blend = Math.max(0, Math.min(1, scrollProgress / 0.22));
         const eased = blend * blend * (3 - 2 * blend);
         return heroRatio + (scrollRatio - heroRatio) * eased;
@@ -477,7 +477,7 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
           eng.loadedModel.rotation.y += dt * revolveRadPerSec;
         }
 
-        // Smoothly interpolate horizontal right-side view offset between Hero and Scroll scenes
+        // Smoothly interpolate horizontal center -> right-side view offset between Hero and Scroll scenes
         if (rightOffsetFraming) {
           const w = container.clientWidth || 1;
           const h = container.clientHeight || 1;
@@ -485,7 +485,12 @@ export const Hayabusa3DStage = forwardRef<Hayabusa3DStageHandle, Hayabusa3DStage
             eng.targetOffsetRatio = computeOffsetRatio(w, h, eng.scrollProgress);
             if (Math.abs(eng.targetOffsetRatio - eng.currentOffsetRatio) > 0.0004) {
               eng.currentOffsetRatio += (eng.targetOffsetRatio - eng.currentOffsetRatio) * 0.085;
-              camera.setViewOffset(w, h, -w * eng.currentOffsetRatio, 0, w, h);
+              if (eng.currentOffsetRatio > 0.001) {
+                camera.setViewOffset(w, h, -w * eng.currentOffsetRatio, 0, w, h);
+              } else {
+                eng.currentOffsetRatio = 0;
+                camera.clearViewOffset();
+              }
               camera.updateProjectionMatrix();
             }
           }

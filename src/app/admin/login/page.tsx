@@ -19,10 +19,12 @@ export default function AdminLoginPage() {
     setSubmitting(true);
     setError(null);
     try {
+      const cleanEmail = email.trim();
+      const cleanPassword = password.trim();
       const res = await fetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: cleanEmail, password: cleanPassword }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Authentication failed");

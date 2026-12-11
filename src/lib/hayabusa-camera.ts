@@ -111,22 +111,22 @@ export const CAMERA_PRESETS: Record<
 
 /**
  * 5 Scroll-synchronized cinematic keyframes:
- * Scene 01 frames the revolving Hayabusa slightly further into the right background so the
- * centered editorial headline commands primary attention while the full crimson-ringed plinth
- * stays clearly visible. Scenes 02–05 smoothly glide through front, side, close-up engineering,
- * and rear three-quarter views before flowing into The REVCO Philosophy.
+ * Scene 01 frames the revolving Hayabusa centrally in the hero background with the full
+ * crimson-ringed plinth visible behind the centered headline. Scenes 02–05 smoothly glide
+ * through front, side, close-up engineering, and rear three-quarter views before flowing
+ * into The REVCO Philosophy.
  */
 export const SCROLL_SCENE_KEYFRAMES: CameraKeyframe[] = [
-  // SCENE 01 — HERO (Background right-side showcase, full circular plinth visible)
+  // SCENE 01 — HERO (Centered showroom showcase behind headline, full circular plinth visible)
   {
-    azimuthDeg: 40,
-    elevationDeg: 15,
-    radius: 5.45,
-    target: [0, 0.42, 0],
+    azimuthDeg: 38,
+    elevationDeg: 14,
+    radius: 4.95,
+    target: [0, 0.44, 0],
     fov: 34,
-    keyLightIntensity: 2.15,
-    redRimIntensity: 0.85,
-    exposure: 1.06,
+    keyLightIntensity: 2.35,
+    redRimIntensity: 0.95,
+    exposure: 1.1,
   },
   // SCENE 02 — FRONT THREE-QUARTER / AERO (Superbikes. Ready for a second story.)
   {

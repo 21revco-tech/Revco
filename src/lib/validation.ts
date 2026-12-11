@@ -137,5 +137,5 @@ export const customerEnquirySchema = z.object({
 
 export const adminLoginSchema = z.object({
   email: z.string().trim().email("Enter a valid admin email"),
-  password: z.string().min(6, "Enter your password"),
+  password: z.string().trim().min(6, "Enter your password"),
 });
