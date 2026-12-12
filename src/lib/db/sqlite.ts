@@ -8,6 +8,7 @@ import type {
   BikeStatus,
   CustomerEnquiry,
   DashboardMetrics,
+  EnquirySource,
   EnquiryStatus,
   Motorcycle,
   MotorcycleFilters,
@@ -860,7 +861,7 @@ export const sqliteRepo = {
     phone: string;
     email: string;
     message: string;
-    source: "bike_detail" | "contact_page";
+    source: EnquirySource;
   }): Promise<CustomerEnquiry> {
     const db = getDb();
     const id = crypto.randomUUID();
@@ -906,7 +907,7 @@ export const sqliteRepo = {
       phone: String(r.phone),
       email: String(r.email),
       message: String(r.message),
-      source: String(r.source) as "bike_detail" | "contact_page",
+      source: String(r.source) as EnquirySource,
       status: String(r.status) as EnquiryStatus,
       internal_notes: String(r.internal_notes || ""),
       created_at: String(r.created_at),

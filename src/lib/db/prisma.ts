@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import dns from "dns";
 import { neonConfig } from "@neondatabase/serverless";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { PrismaClient, type BikeStatus as PrismaBikeStatus, type SellEnquiryStatus } from "@prisma/client";
@@ -8,6 +9,7 @@ import type {
   BikeStatus,
   CustomerEnquiry,
   DashboardMetrics,
+  EnquirySource,
   EnquiryStatus,
   Motorcycle,
   MotorcycleFilters,
@@ -24,7 +26,84 @@ const globalForPrisma = globalThis as unknown as {
   __revcoPrismaUrl?: string;
   __revcoPrismaMode?: string;
   __revcoAdminBootstrapped?: boolean;
+  __revcoNeonWs?: unknown;
 };
+
+let publicDnsResolver: dns.Resolver | null = null;
+function getPublicDnsResolver(): dns.Resolver {
+  if (!publicDnsResolver) {
+    publicDnsResolver = new dns.Resolver();
+    publicDnsResolver.setServers(["8.8.8.8", "1.1.1.1", "8.8.4.4"]);
+  }
+  return publicDnsResolver;
+}
+
+function resilientDnsLookup(
+  hostname: string,
+  options: dns.LookupOptions | ((err: NodeJS.ErrnoException | null, address: string, family: number) => void),
+  callback?: (
+    err: NodeJS.ErrnoException | null,
+    address: string | dns.LookupAddress[],
+    family?: number
+  ) => void
+) {
+  let opts: dns.LookupOptions;
+  let cb: (
+    err: NodeJS.ErrnoException | null,
+    address: string | dns.LookupAddress[],
+    family?: number
+  ) => void;
+
+  if (typeof options === "function") {
+    opts = {};
+    cb = options as typeof cb;
+  } else {
+    opts = options || {};
+    cb = callback!;
+  }
+
+  dns.lookup(hostname, opts, (err, address, family) => {
+    if (!err) {
+      cb(null, address, family);
+      return;
+    }
+
+    // Fallback to public DNS when ISP/local DNS fails to resolve *.aws.neon.tech (ENOTFOUND)
+    getPublicDnsResolver().resolve4(hostname, (resolveErr, addresses) => {
+      if (resolveErr || !addresses || addresses.length === 0) {
+        cb(err, "");
+        return;
+      }
+      if (opts.all) {
+        cb(
+          null,
+          addresses.map((addr) => ({ address: addr, family: 4 }))
+        );
+      } else {
+        cb(null, addresses[0], 4);
+      }
+    });
+  });
+}
+
+function getResilientNeonWebSocket() {
+  if (globalForPrisma.__revcoNeonWs) {
+    return globalForPrisma.__revcoNeonWs;
+  }
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const BaseWS = require("ws");
+  class ResilientNeonWebSocket extends BaseWS {
+    constructor(address: unknown, protocols?: unknown, options?: Record<string, unknown>) {
+      if (protocols && typeof protocols === "object" && !Array.isArray(protocols)) {
+        super(address, { ...(protocols as Record<string, unknown>), lookup: resilientDnsLookup });
+      } else {
+        super(address, protocols, { ...(options || {}), lookup: resilientDnsLookup });
+      }
+    }
+  }
+  globalForPrisma.__revcoNeonWs = ResilientNeonWebSocket;
+  return ResilientNeonWebSocket;
+}
 
 export function getDatabaseUrl(): string | undefined {
   const raw = readEnv("DATABASE_URL");
@@ -48,7 +127,7 @@ export function getDatabaseUrl(): string | undefined {
 
 export function getPrismaClient(): PrismaClient {
   const dbUrl = getDatabaseUrl();
-  const desiredMode = dbUrl && dbUrl.includes("neon.tech") ? "neon-ws-v2" : "standard";
+  const desiredMode = dbUrl && dbUrl.includes("neon.tech") ? "neon-ws-v3" : "standard";
   if (
     !globalForPrisma.__revcoPrisma ||
     globalForPrisma.__revcoPrismaUrl !== dbUrl ||
@@ -59,13 +138,10 @@ export function getPrismaClient(): PrismaClient {
         ? (["error", "warn"] as const)
         : (["error"] as const);
 
-    if (desiredMode === "neon-ws-v2" && dbUrl) {
-      // Connect to Neon over WebSockets (port 443) so serverless platforms like Vercel
-      // never fail on raw TCP port 5432 or SCRAM channel_binding handshakes.
-      if (!neonConfig.webSocketConstructor) {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
-        neonConfig.webSocketConstructor = require("ws");
-      }
+    if (desiredMode === "neon-ws-v3" && dbUrl) {
+      // Connect to Neon over WebSockets (port 443) with automatic public DNS fallback
+      // so both Vercel and local ISP/Wi-Fi networks resolve *.aws.neon.tech reliably.
+      neonConfig.webSocketConstructor = getResilientNeonWebSocket() as typeof WebSocket;
       const adapter = new PrismaNeon(
         {
           connectionString: dbUrl,
@@ -769,7 +845,7 @@ export const prismaRepo = {
     phone: string;
     email: string;
     message: string;
-    source: "bike_detail" | "contact_page";
+    source: EnquirySource;
   }): Promise<CustomerEnquiry> {
     const prisma = getPrismaClient();
     const row = await prisma.customerEnquiry.create({
@@ -786,7 +862,7 @@ export const prismaRepo = {
     });
     return {
       ...row,
-      source: row.source as "bike_detail" | "contact_page",
+      source: row.source as EnquirySource,
       status: row.status as EnquiryStatus,
       created_at: row.created_at.toISOString(),
       updated_at: row.updated_at.toISOString(),
@@ -798,7 +874,7 @@ export const prismaRepo = {
       const rows = await prisma.customerEnquiry.findMany({ orderBy: { created_at: "desc" } });
       return rows.map((row) => ({
         ...row,
-        source: row.source as "bike_detail" | "contact_page",
+        source: row.source as EnquirySource,
         status: row.status as EnquiryStatus,
         created_at: row.created_at.toISOString(),
         updated_at: row.updated_at.toISOString(),
@@ -822,7 +898,7 @@ export const prismaRepo = {
     });
     return {
       ...row,
-      source: row.source as "bike_detail" | "contact_page",
+      source: row.source as EnquirySource,
       status: row.status as EnquiryStatus,
       created_at: row.created_at.toISOString(),
       updated_at: row.updated_at.toISOString(),

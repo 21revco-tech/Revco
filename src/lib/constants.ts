@@ -97,9 +97,17 @@ export function buildWhatsAppLink(message: string, phone: string = REVCO_BRAND.p
   return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
 }
 
-export function buildBikeWhatsAppLink(brand: string, model: string, year: number, askingPrice?: number): string {
-  const pricePart = askingPrice ? ` (${formatINR(askingPrice)})` : "";
-  const msg = `Hello REVCO team, I am interested in the ${year} ${brand} ${model}${pricePart} listed on www.revco.in. Could you please share availability and private viewing details?`;
+export function buildBikeWhatsAppLink(
+  brand: string,
+  model: string,
+  year: number,
+  listingRef?: string | number
+): string {
+  const refLine =
+    typeof listingRef === "string" && listingRef.trim()
+      ? `\nListing Reference: ${listingRef.trim().toUpperCase()}`
+      : "";
+  const msg = `Hello REVCO,\n\nI am interested in purchasing the ${brand} ${model} (${year}).${refLine}\n\nI would like to know more about its availability, condition and purchase details.\n\nPlease get in touch with me.\n\nThank you.`;
   return buildWhatsAppLink(msg);
 }
 

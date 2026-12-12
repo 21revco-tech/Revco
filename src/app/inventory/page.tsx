@@ -113,16 +113,16 @@ export default async function InventoryPage() {
     <div className="min-h-screen bg-[#111111] text-white">
       <Navbar darkHero />
       <main className="pt-20">
-        <section className="revco-card-metal relative border-b border-[#A5A5A5]/45 py-16 text-[#111111] lg:py-24">
-          <div className="pointer-events-none absolute right-8 top-8 h-[3px] w-24 bg-[#E31837] lg:right-14" />
+        <section className="revco-card-metal relative border-b border-[#A5A5A5]/45 py-16 text-[#0A0A0A] lg:py-24">
+          <div className="pointer-events-none absolute right-8 top-8 h-[3px] w-24 bg-[#D7192D] lg:right-14" />
           <div className="mx-auto max-w-7xl px-6 lg:px-10">
             <div className="flex items-center gap-3">
-              <span className="h-[2px] w-8 bg-[#E31837]" />
+              <span className="h-[2px] w-8 bg-[#D7192D]" />
               <span className="font-mono text-[11px] uppercase tracking-[0.28em] text-[#242424]">
                 REVCO Collection
               </span>
             </div>
-            <h1 className="mt-4 font-display text-4xl font-semibold tracking-tight text-[#111111] sm:text-6xl">
+            <h1 className="mt-4 font-display text-4xl font-semibold tracking-tight text-[#0A0A0A] sm:text-6xl">
               Curated Superbike Inventory
             </h1>
             <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#242424] sm:text-base">

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
 import type { Motorcycle } from "@/types/revco";
 import { BikeCard } from "./BikeCard";
+import { SpecificBikeCard } from "./SpecificBikeCard";
 
 interface InventoryClientProps {
   initialBikes: Motorcycle[];
@@ -26,6 +27,11 @@ export function InventoryClient({ initialBikes, availableBrands }: InventoryClie
   const [maxKm, setMaxKm] = useState("");
   const [availability, setAvailability] = useState("all");
   const [sort, setSort] = useState<"newest" | "price_asc" | "price_desc">("newest");
+
+  const availableCount = useMemo(
+    () => bikes.filter((b) => b.availability_status === "available").length,
+    [bikes]
+  );
 
   const activeFilterCount = useMemo(() => {
     return [
@@ -284,7 +290,9 @@ export function InventoryClient({ initialBikes, availableBrands }: InventoryClie
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#A5A5A5]">
           {loading
             ? "Updating Collection..."
-            : `${bikes.length} Machine${bikes.length === 1 ? "" : "s"} Available`}
+            : availability === "sold"
+              ? `${bikes.length} Sold Archive Machine${bikes.length === 1 ? "" : "s"}`
+              : `${availableCount} Available · ${bikes.length} Listed`}
         </p>
         <div className="flex items-center gap-2">
           {(["all", "available", "reserved", "sold"] as const).map((statusKey) => (
@@ -292,10 +300,11 @@ export function InventoryClient({ initialBikes, availableBrands }: InventoryClie
               key={statusKey}
               type="button"
               onClick={() => setAvailability(statusKey)}
-              className={`px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] transition-colors cursor-pointer ${availability === statusKey
-                ? "bg-[#E31837] text-white"
-                : "text-[#A5A5A5] hover:text-white"
-                }`}
+              className={`px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] transition-colors cursor-pointer ${
+                availability === statusKey
+                  ? "bg-[#D7192D] text-white"
+                  : "text-[#A5A5A5] hover:text-white"
+              }`}
             >
               {statusKey}
             </button>
@@ -329,26 +338,31 @@ export function InventoryClient({ initialBikes, availableBrands }: InventoryClie
           ))}
         </div>
       ) : bikes.length === 0 ? (
-        <div className="mt-12 border border-[#A5A5A5]/25 bg-[#1C1C1C] p-14 text-center">
-          <p className="font-display text-2xl font-semibold text-white">
-            No motorcycles match your current criteria.
-          </p>
-          <p className="mt-2 text-sm text-[#A5A5A5]">
-            Adjust your specification filters or contact our concierge for bespoke sourcing.
-          </p>
-          <button
-            type="button"
-            onClick={resetFilters}
-            className="mt-6 bg-white px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-[#111111] hover:bg-[#E31837] hover:text-white cursor-pointer"
-          >
-            Clear All Filters
-          </button>
+        <div className="mt-10 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+          <div className="flex flex-col items-center justify-center border border-[#A5A5A5]/25 bg-[#1C1C1C] p-12 text-center md:col-span-1 lg:col-span-2">
+            <p className="font-display text-2xl font-semibold text-white">
+              No motorcycles match your current criteria.
+            </p>
+            <p className="mt-2 max-w-md text-sm text-[#A5A5A5]">
+              Adjust your specification filters or use the Specific Bike card beside this panel to
+              tell REVCO exactly what you are looking for.
+            </p>
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="mt-6 bg-white px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-[#111111] hover:bg-[#D7192D] hover:text-white cursor-pointer"
+            >
+              Clear All Filters
+            </button>
+          </div>
+          <SpecificBikeCard />
         </div>
       ) : (
         <div className="mt-10 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
           {bikes.map((bike) => (
             <BikeCard key={bike.id} bike={bike} theme="dark" />
           ))}
+          <SpecificBikeCard />
         </div>
       )}
     </div>

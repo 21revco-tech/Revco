@@ -1,13 +1,13 @@
 import React from "react";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, MessageCircle } from "lucide-react";
 import type { AvailabilityStatus, Motorcycle } from "@/types/revco";
-import { formatINR, formatNumber } from "@/lib/constants";
+import { buildBikeWhatsAppLink, formatINR, formatNumber } from "@/lib/constants";
 
 export function AvailabilityBadge({ status }: { status: AvailabilityStatus }) {
   if (status === "available") {
     return (
-      <span className="inline-flex items-center gap-1.5 bg-[#111111] px-3 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-white">
+      <span className="inline-flex items-center gap-1.5 bg-[#0A0A0A] px-3 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-white">
         <span className="h-1.5 w-1.5 bg-[#D7192D]" />
         Available
       </span>
@@ -15,13 +15,13 @@ export function AvailabilityBadge({ status }: { status: AvailabilityStatus }) {
   }
   if (status === "reserved") {
     return (
-      <span className="inline-flex items-center gap-1.5 border border-[#111111]/20 bg-[#E6E6E8] px-3 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-[#111111]">
+      <span className="inline-flex items-center gap-1.5 border border-[#0A0A0A]/20 bg-[#E6E6E8] px-3 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-[#0A0A0A]">
         Reserved
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 border border-[#D7192D]/40 bg-[#111111]/90 px-3 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-[#A5A5A5]">
+    <span className="inline-flex items-center gap-1.5 border border-[#D7192D]/50 bg-[#0A0A0A]/90 px-3 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-[#A5A5A5]">
       Sold
     </span>
   );
@@ -40,19 +40,20 @@ export function BikeCard({
     bike.images[0]?.url ||
     "/images/bike-hayabusa-1.jpg";
   const isSold = bike.availability_status === "sold";
+  const whatsAppHref = buildBikeWhatsAppLink(bike.brand, bike.model, bike.year, bike.slug);
 
   return (
     <article
       className={`group relative flex flex-col border transition-all duration-500 ${
         theme === "dark"
-          ? "border-[#A5A5A5]/25 bg-[#1C1C1C] text-white hover:border-[#E31837]"
-          : "border-[#A5A5A5]/30 bg-white text-[#111111] hover:border-[#111111] hover:shadow-[0_24px_60px_rgba(17,17,17,0.09)]"
+          ? "border-[#A5A5A5]/25 bg-[#1C1C1F] text-white hover:border-[#D7192D]"
+          : "border-[#A5A5A5]/30 bg-white text-[#0A0A0A] hover:border-[#0A0A0A] hover:shadow-[0_24px_60px_rgba(10,10,10,0.09)]"
       }`}
     >
       {/* Image Frame */}
       <Link
         href={`/inventory/${bike.slug}`}
-        className="relative block aspect-[4/3] w-full overflow-hidden bg-[#111111]"
+        className="relative block aspect-[4/3] w-full overflow-hidden bg-[#0A0A0A]"
       >
         <img
           src={primaryImage}
@@ -62,7 +63,7 @@ export function BikeCard({
             isSold ? "grayscale-[65%] opacity-80" : ""
           }`}
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111111]/60 via-transparent to-transparent opacity-70 transition-opacity duration-500 group-hover:opacity-45" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/65 via-transparent to-transparent opacity-70 transition-opacity duration-500 group-hover:opacity-45" />
 
         {/* Status Tag */}
         <div className="absolute left-4 top-4 z-10">
@@ -126,11 +127,11 @@ export function BikeCard({
           </dl>
         </div>
 
-        {/* Price + CTA */}
+        {/* Price + View Details */}
         <div className="mt-5 flex items-end justify-between gap-4">
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#A5A5A5]">
-              {isSold ? "Status" : "Asking Price"}
+              {isSold ? "Archive Status · Sold" : "Asking Price"}
             </p>
             <p
               className={`mt-0.5 font-display text-xl font-semibold tabular-nums ${
@@ -143,15 +144,37 @@ export function BikeCard({
 
           <Link
             href={`/inventory/${bike.slug}`}
-            className={`inline-flex items-center gap-1.5 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.2em] transition-colors ${
+            className={`inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.2em] transition-colors ${
               theme === "dark"
-                ? "border border-white/20 text-white hover:border-[#D7192D] hover:bg-[#D7192D]"
-                : "bg-[#111111] text-white hover:bg-[#D7192D]"
+                ? "text-[#A5A5A5] hover:text-white"
+                : "text-[#242424] hover:text-[#D7192D]"
             }`}
           >
             <span>View Details</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
+            <ArrowUpRight className="h-3.5 w-3.5 text-[#D7192D]" />
           </Link>
+        </div>
+
+        {/* Primary CTA (Direct WhatsApp CONTACT US) */}
+        <div className="mt-5">
+          {isSold ? (
+            <Link
+              href={`/inventory/${bike.slug}`}
+              className="flex w-full items-center justify-center gap-2 border border-[#A5A5A5]/30 bg-[#242424]/70 px-4 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#A5A5A5] transition-colors hover:border-white hover:text-white"
+            >
+              <span>Sold · View Archive</span>
+            </Link>
+          ) : (
+            <a
+              href={whatsAppHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex w-full items-center justify-center gap-2 bg-white px-4 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#0A0A0A] transition-colors hover:bg-[#D7192D] hover:text-white"
+            >
+              <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+              <span>CONTACT US</span>
+            </a>
+          )}
         </div>
       </div>
     </article>

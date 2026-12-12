@@ -46,6 +46,7 @@ export function BikeDetailClient({ bike }: { bike: Motorcycle }) {
   const [enqSubmitting, setEnqSubmitting] = useState(false);
   const [enqSuccess, setEnqSuccess] = useState(false);
   const [enqError, setEnqError] = useState<string | null>(null);
+  const [enquiryType, setEnquiryType] = useState<"bike_detail" | "test_ride">("bike_detail");
   const [enqForm, setEnqForm] = useState({
     customer_name: "",
     phone: "",
@@ -79,7 +80,7 @@ export function BikeDetailClient({ bike }: { bike: Motorcycle }) {
         body: JSON.stringify({
           motorcycle_id: bike.id,
           motorcycle_label: bikeTitle,
-          source: "bike_detail",
+          source: enquiryType,
           ...enqForm,
         }),
       });
@@ -293,29 +294,24 @@ export function BikeDetailClient({ bike }: { bike: Motorcycle }) {
 
               {/* Action Buttons */}
               <div className="mt-6 space-y-3">
-                <Link
-                  href="/contact"
-                  className="flex w-full items-center justify-center gap-3 bg-[#E31837] px-6 py-4 text-xs font-semibold uppercase tracking-[0.22em] text-white transition-colors hover:bg-white hover:text-[#111111]"
-                >
-                  <span>Contact REVCO</span>
-                </Link>
-
-                <a
-                  href={buildBikeWhatsAppLink(bike.brand, bike.model, bike.year, bike.asking_price)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex w-full items-center justify-center gap-3 bg-white px-6 py-4 text-xs font-semibold uppercase tracking-[0.22em] text-[#111111] transition-colors hover:bg-[#E31837] hover:text-white"
-                >
-                  <MessageCircle className="h-4 w-4" />
-                  <span>Enquire on WhatsApp</span>
-                </a>
+                {!isSold && (
+                  <a
+                    href={buildBikeWhatsAppLink(bike.brand, bike.model, bike.year, bike.slug)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex w-full items-center justify-center gap-3 bg-[#D7192D] px-6 py-4 font-mono text-xs font-semibold uppercase tracking-[0.22em] text-white transition-colors hover:bg-white hover:text-[#0A0A0A]"
+                  >
+                    <MessageCircle className="h-4 w-4 shrink-0" />
+                    <span>CONTACT US</span>
+                  </a>
+                )}
 
                 <a
                   href={`tel:${REVCO_BRAND.primaryTel}`}
-                  className="flex w-full items-center justify-center gap-2 border border-[#A5A5A5]/40 px-4 py-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#111111]"
+                  className="flex w-full items-center justify-center gap-2 border border-[#A5A5A5]/40 px-4 py-3.5 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#0A0A0A]"
                 >
-                  <Phone className="h-3.5 w-3.5 text-[#E31837]" />
-                  <span>Call Dealership</span>
+                  <Phone className="h-3.5 w-3.5 text-[#D7192D]" />
+                  <span>Call {REVCO_BRAND.primaryPhone}</span>
                 </a>
               </div>
 
@@ -359,6 +355,43 @@ export function BikeDetailClient({ bike }: { bike: Motorcycle }) {
                 </div>
               ) : (
                 <form onSubmit={handleEnquirySubmit} className="mt-5 space-y-3.5">
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEnquiryType("bike_detail");
+                        setEnqForm((prev) => ({
+                          ...prev,
+                          message: `I would like more details regarding the ${bikeTitle}.`,
+                        }));
+                      }}
+                      className={`border py-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors cursor-pointer ${
+                        enquiryType === "bike_detail"
+                          ? "border-[#D7192D] bg-[#D7192D] text-white"
+                          : "border-white/15 bg-white/5 text-[#A5A5A5] hover:text-white"
+                      }`}
+                    >
+                      Bike Enquiry
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEnquiryType("test_ride");
+                        setEnqForm((prev) => ({
+                          ...prev,
+                          message: `I would like to schedule a private test ride for the ${bikeTitle}.`,
+                        }));
+                      }}
+                      className={`border py-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors cursor-pointer ${
+                        enquiryType === "test_ride"
+                          ? "border-[#D7192D] bg-[#D7192D] text-white"
+                          : "border-white/15 bg-white/5 text-[#A5A5A5] hover:text-white"
+                      }`}
+                    >
+                      Test Ride
+                    </button>
+                  </div>
+
                   <input
                     required
                     suppressHydrationWarning

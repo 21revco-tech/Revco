@@ -5,6 +5,7 @@ import type {
   AvailabilityStatus,
   CustomerEnquiry,
   DashboardMetrics,
+  EnquirySource,
   EnquiryStatus,
   Motorcycle,
   MotorcycleFilters,
@@ -386,7 +387,7 @@ export const supabaseRepo = {
     phone: string;
     email: string;
     message: string;
-    source: "bike_detail" | "contact_page";
+    source: EnquirySource;
   }): Promise<CustomerEnquiry> {
     const admin = getSupabaseAdminClient();
     const { data, error } = await admin

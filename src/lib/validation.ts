@@ -132,7 +132,10 @@ export const customerEnquirySchema = z.object({
   phone: requiredPhoneSchema,
   email: z.string().trim().email("Valid email address is required").max(120),
   message: z.string().min(5, "Please enter a brief message").max(3000).transform(sanitizeText),
-  source: z.enum(["bike_detail", "contact_page"]).optional().default("bike_detail"),
+  source: z
+    .enum(["bike_detail", "contact_page", "inventory_card", "test_ride"])
+    .optional()
+    .default("bike_detail"),
 });
 
 export const adminLoginSchema = z.object({

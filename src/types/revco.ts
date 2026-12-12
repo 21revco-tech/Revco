@@ -13,6 +13,8 @@ export type PreferredContactMethod = "Phone Call" | "WhatsApp" | "Email";
 
 export type EnquiryStatus = "new" | "contacted" | "in_progress" | "closed";
 
+export type EnquirySource = "bike_detail" | "contact_page" | "inventory_card" | "test_ride";
+
 export interface MotorcycleImage {
   id: string;
   motorcycle_id: string;
@@ -99,7 +101,7 @@ export interface CustomerEnquiry {
   phone: string;
   email: string;
   message: string;
-  source: "bike_detail" | "contact_page";
+  source: EnquirySource;
   status: EnquiryStatus;
   internal_notes: string;
   created_at: string;

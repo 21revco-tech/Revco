@@ -33,14 +33,14 @@ export interface HayabusaScene {
 export const HAYABUSA_SCENES: HayabusaScene[] = [
   {
     id: "scene-hero",
-    headlineLines: ["ENGINEERED TO", "COMMAND ATTENTION."],
-    body: "Every curve represents precision, purpose and performance.",
+    headlineLines: ["SUPERBIKES, READY", "FOR A SECOND STORY."],
+    body: "Pre-owned superbikes, handpicked for condition and character",
     isHero: true,
   },
   {
-    id: "scene-second-story",
-    headlineLines: ["SUPERBIKES. READY", "FOR A SECOND STORY."],
-    body: "Pre-owned superbikes, handpicked for condition and character.",
+    id: "scene-precision",
+    headlineLines: ["POWER MEETS", "PRECISION."],
+    body: "A perfect balance of engineering, provenance, and performance.",
   },
   {
     id: "scene-honest-deals",
@@ -442,58 +442,97 @@ export function HayabusaScrollExperience() {
       {/* ================================================================= */}
       {/* MOBILE & TABLET ADAPTIVE 3D EXPERIENCE (< 1024px)                 */}
       {/* ================================================================= */}
-      <div className="revco-graphite-surface lg:hidden">
-        <div className="relative flex min-h-[100svh] flex-col justify-between pt-20">
-          {/* Interactive Continuously Revolving Mobile 3D Hayabusa Stage */}
-          <div className="relative h-[44svh] min-h-[300px] w-full overflow-hidden border-b border-[#A5A5A5]/20 bg-[#1B1B1E]">
+      <div className="revco-studio-backdrop lg:hidden">
+        {/* Full-screen immersive 3D hero with headline & CTA buttons floating directly over the revolving 3D Hayabusa */}
+        <div className="relative flex min-h-[100svh] w-full flex-col justify-center overflow-hidden">
+          {/* Subtle Metallic Grey Architectural Mist behind mobile 3D stage */}
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(ellipse 85% 58% at 50% 48%, rgba(165,165,165,0.2) 0%, rgba(36,36,36,0.08) 54%, rgba(10,10,10,0) 82%)",
+            }}
+          />
+
+          {/* Full-Bleed Continuously Revolving 3D Hayabusa Canvas (non-blocking so touch scrolling stays silky smooth) */}
+          <div className="pointer-events-none absolute inset-0 z-10">
             <Hayabusa3DStage
               modelUrl={HAYABUSA_MODEL_URL}
               rightOffsetFraming={false}
               continuousRevolve
-              initialInteractive
+              initialInteractive={false}
               enableZoom={false}
               initialPreset="front34"
               onStatusChange={handle3DStatus}
               className="h-full w-full"
             />
-            {(stageStatus === "error" || stageStatus === "unsupported") && (
-              <div className="absolute inset-x-4 bottom-4 border border-[#D7192D] bg-[#18181A]/95 p-4 text-xs text-[#D2D2D5]">
-                {loadError || "Unable to load 3D model."}
-              </div>
-            )}
           </div>
 
-          <div className="mx-auto flex max-w-xl flex-col items-center px-6 py-12 text-center">
+          {/* Subtle Atmospheric Depth Scrim: keeps floating white typography crisp while keeping the 3D bike & red LED rings visible */}
+          <div
+            className="pointer-events-none absolute inset-0 z-[15]"
+            style={{
+              background:
+                "radial-gradient(ellipse 78% 54% at 50% 52%, rgba(16,16,19,0.72) 0%, rgba(18,18,21,0.42) 55%, rgba(18,18,21,0.16) 85%, rgba(18,18,21,0.48) 100%)",
+            }}
+          />
+
+          {/* Subtle Top-Right Racing Red Micro-Accent */}
+          <div className="pointer-events-none absolute right-6 top-24 z-20 h-[2px] w-14 bg-[#D7192D]" />
+
+          {/* Minimal Loading Indicator while GLB streams */}
+          {stageStatus === "loading" && (
+            <div className="pointer-events-none absolute bottom-6 inset-x-6 z-30 flex items-center justify-center gap-3">
+              <div className="h-[2px] w-24 overflow-hidden bg-[#A5A5A5]/25">
+                <div
+                  className="h-full bg-[#D7192D] transition-all duration-200"
+                  style={{ width: `${Math.max(12, loadProgress)}%` }}
+                />
+              </div>
+              <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#A5A5A5]">
+                Loading 3D Model {loadProgress > 0 ? `${loadProgress}%` : ""}
+              </span>
+            </div>
+          )}
+
+          {(stageStatus === "error" || stageStatus === "unsupported") && (
+            <div className="absolute inset-x-4 bottom-6 z-30 border border-[#D7192D] bg-[#18181A]/95 p-4 text-xs text-[#D2D2D5]">
+              {loadError || "Unable to load 3D model."}
+            </div>
+          )}
+
+          {/* Floating Hero Typography & CTA Buttons directly over the full-screen 3D Hayabusa */}
+          <div className="relative z-20 mx-auto flex w-full max-w-xl flex-col items-center px-6 pt-28 pb-16 text-center">
             <div className="flex items-center gap-2.5">
               <span className="inline-block h-1.5 w-1.5 bg-[#D7192D]" />
-              <span className="font-mono text-[10px] uppercase tracking-[0.28em] text-[#A5A5A5]">
+              <span className="font-mono text-[10px] uppercase tracking-[0.28em] text-[#D0D0D6]">
                 PRIVATE SUPERBIKE CONCIERGE
               </span>
               <span className="inline-block h-1.5 w-1.5 bg-[#D7192D]" />
             </div>
 
-            <h1 className="mt-5 font-display text-4xl font-semibold leading-[1.02] tracking-tight text-white sm:text-5xl">
-              ENGINEERED TO COMMAND ATTENTION.
+            <h1 className="mt-5 font-display text-4xl font-semibold leading-[1.02] tracking-tight text-white drop-shadow-[0_10px_32px_rgba(0,0,0,0.78)] sm:text-5xl">
+              SUPERBIKES, READY FOR A SECOND STORY.
             </h1>
 
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-[#D8D8DC] sm:text-base">
-              Every curve represents precision, purpose and performance.
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-[#E2E2E6] drop-shadow-[0_4px_16px_rgba(0,0,0,0.75)] sm:text-base">
+              Pre-owned superbikes, handpicked for condition and character
             </p>
 
-            <div className="mt-8 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
+            <div className="mt-8 flex w-full max-w-xs flex-col justify-center gap-3 sm:max-w-none sm:w-auto sm:flex-row">
               <button
                 type="button"
                 suppressHydrationWarning
                 onClick={handleExploreRevco}
                 disabled={exploreLoading}
-                className="inline-flex items-center justify-center gap-2.5 bg-white px-7 py-4 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#0A0A0A] disabled:opacity-70 cursor-pointer"
+                className="inline-flex items-center justify-center gap-2.5 bg-white px-7 py-4 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#0A0A0A] shadow-[0_10px_28px_rgba(0,0,0,0.5)] transition-colors hover:bg-[#D7192D] hover:text-white disabled:opacity-70 cursor-pointer"
               >
                 <span>{exploreLoading ? "Checking Inventory..." : "Buy Your Next Bike"}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
               <Link
                 href="/sell"
-                className="inline-flex items-center justify-center border border-[#A5A5A5]/50 px-7 py-4 font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-white"
+                className="inline-flex items-center justify-center border border-[#A5A5A5]/65 bg-[#18181B]/75 px-7 py-4 font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-white backdrop-blur-md transition-colors hover:border-white hover:bg-[#0A0A0A]"
               >
                 Sell Your Bike
               </Link>
@@ -501,6 +540,7 @@ export function HayabusaScrollExperience() {
           </div>
         </div>
 
+        {/* Subsequent storytelling slides scroll naturally below the full-screen 3D hero */}
         <div className="divide-y divide-[#A5A5A5]/20 border-t border-[#A5A5A5]/20 bg-[#1E1E21]">
           {HAYABUSA_SCENES.slice(1).map((scene) => (
             <article key={scene.id} className="px-6 py-10">

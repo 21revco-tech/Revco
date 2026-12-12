@@ -26,6 +26,7 @@ import type {
   BikeStatus,
   CustomerEnquiry,
   DashboardMetrics,
+  EnquirySource,
   EnquiryStatus,
   Motorcycle,
   SellerSubmission,
@@ -37,7 +38,50 @@ import { RevcoLogo } from "@/components/RevcoLogo";
 import { AvailabilityBadge } from "@/components/BikeCard";
 import { MotorcycleForm } from "./MotorcycleForm";
 
-type AdminTab = "dashboard" | "bikes" | "enquiries" | "buyer_queries";
+type AdminTab = "dashboard" | "bikes" | "enquiries" | "all_enquiries";
+type UnifiedEnquirySource = EnquirySource | "sell_bike";
+
+const SOURCE_META: Record<
+  UnifiedEnquirySource,
+  { label: string; badgeClass: string; modalSubtitle: string }
+> = {
+  inventory_card: {
+    label: "Specific Bike Card",
+    badgeClass: "bg-[#D7192D]/20 text-[#D7192D] border border-[#D7192D]/40",
+    modalSubtitle: "Enquiry · Inventory Specific Bike Card",
+  },
+  test_ride: {
+    label: "Test Ride",
+    badgeClass: "bg-amber-500/15 text-amber-300 border border-amber-400/40",
+    modalSubtitle: "Enquiry · Test Ride Request",
+  },
+  bike_detail: {
+    label: "Bike Detail Page",
+    badgeClass: "bg-white/10 text-white border border-white/25",
+    modalSubtitle: "Enquiry · Inventory Bike Page",
+  },
+  contact_page: {
+    label: "Contact Page",
+    badgeClass: "border border-[#A5A5A5]/35 text-[#D2D2D5]",
+    modalSubtitle: "Enquiry · Contact Form",
+  },
+  sell_bike: {
+    label: "Sell Your Bike",
+    badgeClass: "bg-[#A5A5A5]/15 text-[#E6E6E8] border border-[#A5A5A5]/40",
+    modalSubtitle: "Enquiry · Sell Your Bike Form",
+  },
+};
+
+function getSourceMeta(source: string) {
+  if (source in SOURCE_META) {
+    return SOURCE_META[source as UnifiedEnquirySource];
+  }
+  return {
+    label: source.replace(/_/g, " "),
+    badgeClass: "border border-[#A5A5A5]/35 text-[#A5A5A5]",
+    modalSubtitle: `Enquiry · ${source}`,
+  };
+}
 
 interface AdminPortalClientProps {
   admin: AdminUser;
@@ -71,7 +115,9 @@ export function AdminPortalClient({
   const [motorcycles, setMotorcycles] = useState<Motorcycle[]>(initialMotorcycles);
   const [submissions, setSubmissions] = useState<SellerSubmission[]>(initialSubmissions);
   const [buyerQueries, setBuyerQueries] = useState<CustomerEnquiry[]>(initialEnquiries);
-  const [buyerFilter, setBuyerFilter] = useState<"all" | "bike_detail" | "contact_page">("all");
+  const [enquirySourceFilter, setEnquirySourceFilter] = useState<"all" | UnifiedEnquirySource>(
+    "all"
+  );
 
   const [showBikeForm, setShowBikeForm] = useState(false);
   const [editingBike, setEditingBike] = useState<Motorcycle | null>(null);
@@ -191,6 +237,8 @@ export function AdminPortalClient({
     }
   };
 
+  const totalAllEnquiries = buyerQueries.length + submissions.length;
+
   const navItems: Array<{
     key: AdminTab;
     label: string;
@@ -203,21 +251,21 @@ export function AdminPortalClient({
       key: "enquiries",
       label: "Sell Bike Enquiries",
       icon: FileInput,
-      badge: metrics.totalSellerSubmissions,
+      badge: submissions.length,
     },
     {
-      key: "buyer_queries",
-      label: "Buyer Queries",
+      key: "all_enquiries",
+      label: "Enquiry",
       icon: MessageSquare,
-      badge: buyerQueries.length,
+      badge: totalAllEnquiries,
     },
   ];
 
   const metricCards = [
     { label: "Total Bikes", value: metrics.totalMotorcycles, accent: false },
     { label: "Published Bikes", value: metrics.publishedMotorcycles, accent: true },
-    { label: "Sell Bike Enquiries", value: metrics.totalSellerSubmissions, accent: false },
-    { label: "Buyer Queries", value: buyerQueries.length, accent: true },
+    { label: "Sell Bike Enquiries", value: submissions.length, accent: false },
+    { label: "Total Enquiries", value: totalAllEnquiries, accent: true },
   ];
 
   const dbLabel =
@@ -346,7 +394,7 @@ export function AdminPortalClient({
                     ? "Manage Bikes"
                     : tab === "enquiries"
                       ? "Sell Bike Enquiries"
-                      : "Buyer Queries"}
+                      : "Enquiry"}
               </h1>
               <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#A5A5A5]">
                 REVCO Private Dealership Administration
@@ -484,23 +532,24 @@ export function AdminPortalClient({
                 </div>
               </div>
 
-              {buyerQueries.length > 0 && (
+              {totalAllEnquiries > 0 && (
                 <div className="border border-[#A5A5A5]/20 bg-[#1C1C1C] p-6">
                   <div className="flex items-center justify-between">
                     <div>
                       <h2 className="font-display text-base font-semibold text-white">
-                        Buyer Queries Activity
+                        All Website Enquiries
                       </h2>
                       <p className="mt-1 font-mono text-xs text-[#A5A5A5]">
-                        {buyerQueries.length} buyer query(s) ({metrics.newCustomerEnquiries} new) logged in database.
+                        {totalAllEnquiries} total enquiries across Specific Bike Card, Test Ride,
+                        Bike Detail, Contact Page, and Sell Your Bike.
                       </p>
                     </div>
                     <button
                       type="button"
-                      onClick={() => setTab("buyer_queries")}
-                      className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#E31837] hover:underline cursor-pointer"
+                      onClick={() => setTab("all_enquiries")}
+                      className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#D7192D] hover:underline cursor-pointer"
                     >
-                      Open Buyer Queries
+                      Open Enquiry Tab
                     </button>
                   </div>
                 </div>
@@ -778,34 +827,111 @@ export function AdminPortalClient({
               )}
             </div>
           )}
-          {/* ==================== 4. BUYER QUERIES ==================== */}
-          {tab === "buyer_queries" && (() => {
-            const filteredQueries =
-              buyerFilter === "all"
-                ? buyerQueries
-                : buyerQueries.filter((q) => q.source === buyerFilter);
+          {/* ==================== 4. UNIFIED ENQUIRY TAB (ALL SOURCES) ==================== */}
+          {tab === "all_enquiries" && (() => {
+            type UnifiedEnquiryRow =
+              | {
+                  kind: "customer";
+                  id: string;
+                  source: EnquirySource;
+                  subject: string;
+                  name: string;
+                  phone: string;
+                  email: string;
+                  message: string;
+                  created_at: string;
+                  raw: CustomerEnquiry;
+                }
+              | {
+                  kind: "seller";
+                  id: string;
+                  source: "sell_bike";
+                  subject: string;
+                  name: string;
+                  phone: string;
+                  email: string;
+                  message: string;
+                  created_at: string;
+                  raw: SellerSubmission;
+                };
+
+            const unified: UnifiedEnquiryRow[] = [
+              ...buyerQueries.map(
+                (q): UnifiedEnquiryRow => ({
+                  kind: "customer",
+                  id: `cust-${q.id}`,
+                  source: q.source,
+                  subject: q.motorcycle_label,
+                  name: q.customer_name,
+                  phone: q.phone,
+                  email: q.email,
+                  message: q.message,
+                  created_at: q.created_at,
+                  raw: q,
+                })
+              ),
+              ...submissions.map(
+                (s): UnifiedEnquiryRow => ({
+                  kind: "seller",
+                  id: `sell-${s.id}`,
+                  source: "sell_bike",
+                  subject: `${s.year} ${s.brand} ${s.model} (${s.reference_code})`,
+                  name: s.seller_name,
+                  phone: s.phone,
+                  email: s.email,
+                  message:
+                    s.description ||
+                    `Expected ${formatINR(s.expected_price)} · ${formatNumber(s.kilometres)} km · ${s.city}`,
+                  created_at: s.created_at,
+                  raw: s,
+                })
+              ),
+            ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+
+            const filteredRows =
+              enquirySourceFilter === "all"
+                ? unified
+                : unified.filter((row) => row.source === enquirySourceFilter);
+
+            const countBySource = (src: UnifiedEnquirySource) =>
+              unified.filter((r) => r.source === src).length;
 
             return (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4 border border-[#A5A5A5]/25 bg-[#1C1C1C] px-5 py-4">
                   <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#A5A5A5]">
-                    {filteredQueries.length} Buyer Quer{filteredQueries.length === 1 ? "y" : "ies"}
+                    {filteredRows.length} Enquir{filteredRows.length === 1 ? "y" : "ies"}
                   </p>
                   <div className="flex flex-wrap items-center gap-2">
                     {(
                       [
-                        { id: "all", label: "All Queries" },
-                        { id: "bike_detail", label: "Bike Inventory Queries" },
-                        { id: "contact_page", label: "Contact Page Queries" },
+                        { id: "all", label: `All (${unified.length})` },
+                        {
+                          id: "inventory_card",
+                          label: `Specific Bike Card (${countBySource("inventory_card")})`,
+                        },
+                        { id: "test_ride", label: `Test Ride (${countBySource("test_ride")})` },
+                        {
+                          id: "bike_detail",
+                          label: `Bike Detail (${countBySource("bike_detail")})`,
+                        },
+                        {
+                          id: "contact_page",
+                          label: `Contact Page (${countBySource("contact_page")})`,
+                        },
+                        {
+                          id: "sell_bike",
+                          label: `Sell Your Bike (${countBySource("sell_bike")})`,
+                        },
                       ] as const
                     ).map((f) => (
                       <button
                         key={f.id}
                         type="button"
-                        onClick={() => setBuyerFilter(f.id)}
+                        onClick={() => setEnquirySourceFilter(f.id)}
                         className={`px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] transition-colors cursor-pointer ${
-                          buyerFilter === f.id
-                            ? "bg-[#E31837] text-white"
+                          enquirySourceFilter === f.id
+                            ? "bg-[#D7192D] text-white"
                             : "border border-[#A5A5A5]/30 text-[#A5A5A5] hover:text-white"
                         }`}
                       >
@@ -815,86 +941,112 @@ export function AdminPortalClient({
                   </div>
                 </div>
 
-                {filteredQueries.length === 0 ? (
+                {filteredRows.length === 0 ? (
                   <div className="border border-[#A5A5A5]/25 bg-[#1C1C1C] p-14 text-center">
                     <p className="font-display text-xl font-semibold text-white">
-                      No Buyer Queries Yet
+                      No Enquiries Found
                     </p>
                     <p className="mt-2 text-sm text-[#A5A5A5]">
-                      Queries submitted from individual bike pages (&ldquo;Enquire About This Machine&rdquo;) and the Contact page appear here.
+                      All enquiries from the Specific Bike Card, Test Ride, Bike Detail pages,
+                      Contact page, and Sell Your Bike form appear here with their exact source.
                     </p>
                   </div>
                 ) : (
                   <div className="overflow-x-auto border border-[#A5A5A5]/25 bg-[#1C1C1C]">
-                    <table className="w-full min-w-[1000px] border-collapse text-left text-sm">
+                    <table className="w-full min-w-[1080px] border-collapse text-left text-sm">
                       <thead>
                         <tr className="border-b border-[#A5A5A5]/20 bg-[#111111] font-mono text-[10px] uppercase tracking-[0.2em] text-[#A5A5A5]">
+                          <th className="px-4 py-4">Source</th>
                           <th className="px-4 py-4">Bike / Topic</th>
-                          <th className="px-4 py-4">Buyer Name</th>
+                          <th className="px-4 py-4">Customer Name</th>
                           <th className="px-4 py-4">Mobile Number</th>
                           <th className="px-4 py-4">Email Address</th>
-                          <th className="px-4 py-4">Query Message</th>
+                          <th className="px-4 py-4">Message / Summary</th>
                           <th className="px-4 py-4">Date</th>
                           <th className="px-4 py-4">Status</th>
                           <th className="px-4 py-4 text-right">Action</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#A5A5A5]/15">
-                        {filteredQueries.map((q) => (
-                          <tr key={q.id} className="hover:bg-[#111111]/45">
-                            <td className="px-4 py-4">
-                              <p className="font-medium text-white">{q.motorcycle_label}</p>
-                              <span
-                                className={`mt-1 inline-block px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider ${
-                                  q.source === "bike_detail"
-                                    ? "bg-[#E31837]/20 text-[#E31837]"
-                                    : "border border-[#A5A5A5]/30 text-[#A5A5A5]"
-                                }`}
-                              >
-                                {q.source === "bike_detail" ? "Bike Enquiry" : "Contact Page"}
-                              </span>
-                            </td>
-                            <td className="px-4 py-4 font-medium text-white">{q.customer_name}</td>
-                            <td className="px-4 py-4 font-mono text-xs text-[#D2D2D5]">{q.phone}</td>
-                            <td className="px-4 py-4 text-xs text-[#D2D2D5]">{q.email}</td>
-                            <td className="max-w-xs px-4 py-4 text-xs text-[#D2D2D5]">
-                              <p className="line-clamp-2">{q.message}</p>
-                            </td>
-                            <td className="px-4 py-4 font-mono text-xs text-[#A5A5A5]">
-                              {new Date(q.created_at).toLocaleDateString("en-IN", {
-                                day: "2-digit",
-                                month: "short",
-                                year: "numeric",
-                              })}
-                            </td>
-                            <td className="px-4 py-4">
-                              <select
-                                disabled={busyId === q.id}
-                                value={q.status}
-                                onChange={(e) =>
-                                  updateBuyerQuery(q.id, {
-                                    status: e.target.value as EnquiryStatus,
-                                  })
-                                }
-                                className="border border-[#A5A5A5]/35 bg-[#111111] px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-wider text-white"
-                              >
-                                <option value="new">New</option>
-                                <option value="contacted">Contacted</option>
-                                <option value="in_progress">In Progress</option>
-                                <option value="closed">Closed</option>
-                              </select>
-                            </td>
-                            <td className="px-4 py-4 text-right">
-                              <button
-                                type="button"
-                                onClick={() => setSelectedBuyerQuery(q)}
-                                className="bg-white px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#111111] transition-colors hover:bg-[#E31837] hover:text-white cursor-pointer"
-                              >
-                                View Details
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
+                        {filteredRows.map((row) => {
+                          const meta = getSourceMeta(row.source);
+                          return (
+                            <tr key={row.id} className="hover:bg-[#111111]/45">
+                              <td className="px-4 py-4">
+                                <span
+                                  className={`inline-block whitespace-nowrap px-2.5 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.18em] ${meta.badgeClass}`}
+                                >
+                                  {meta.label}
+                                </span>
+                              </td>
+                              <td className="px-4 py-4 font-medium text-white">{row.subject}</td>
+                              <td className="px-4 py-4 font-medium text-white">{row.name}</td>
+                              <td className="px-4 py-4 font-mono text-xs text-[#D2D2D5]">
+                                {row.phone}
+                              </td>
+                              <td className="px-4 py-4 text-xs text-[#D2D2D5]">{row.email}</td>
+                              <td className="max-w-xs px-4 py-4 text-xs text-[#D2D2D5]">
+                                <p className="line-clamp-2">{row.message}</p>
+                              </td>
+                              <td className="px-4 py-4 font-mono text-xs text-[#A5A5A5]">
+                                {new Date(row.created_at).toLocaleDateString("en-IN", {
+                                  day: "2-digit",
+                                  month: "short",
+                                  year: "numeric",
+                                })}
+                              </td>
+                              <td className="px-4 py-4">
+                                {row.kind === "customer" ? (
+                                  <select
+                                    disabled={busyId === row.raw.id}
+                                    value={row.raw.status}
+                                    onChange={(e) =>
+                                      updateBuyerQuery(row.raw.id, {
+                                        status: e.target.value as EnquiryStatus,
+                                      })
+                                    }
+                                    className="border border-[#A5A5A5]/35 bg-[#111111] px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-wider text-white"
+                                  >
+                                    <option value="new">New</option>
+                                    <option value="contacted">Contacted</option>
+                                    <option value="in_progress">In Progress</option>
+                                    <option value="closed">Closed</option>
+                                  </select>
+                                ) : (
+                                  <select
+                                    disabled={busyId === row.raw.id}
+                                    value={row.raw.status}
+                                    onChange={(e) =>
+                                      updateSubmission(row.raw.id, {
+                                        status: e.target.value as SubmissionStatus,
+                                      })
+                                    }
+                                    className="border border-[#A5A5A5]/35 bg-[#111111] px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-wider text-white"
+                                  >
+                                    <option value="NEW">New</option>
+                                    <option value="UNDER_REVIEW">Under Review</option>
+                                    <option value="CONTACTED">Contacted</option>
+                                    <option value="ACCEPTED">Accepted</option>
+                                    <option value="REJECTED">Rejected</option>
+                                  </select>
+                                )}
+                              </td>
+                              <td className="px-4 py-4 text-right">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    row.kind === "customer"
+                                      ? setSelectedBuyerQuery(row.raw)
+                                      : setSelectedSubmission(row.raw)
+                                  }
+                                  className="bg-white px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#111111] transition-colors hover:bg-[#D7192D] hover:text-white cursor-pointer"
+                                >
+                                  View Details
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -917,10 +1069,8 @@ export function AdminPortalClient({
 
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#A5A5A5]/25 pb-5">
               <div>
-                <span className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#E31837]">
-                  {selectedBuyerQuery.source === "bike_detail"
-                    ? "Buyer Query · Selected Inventory Bike"
-                    : "Buyer Query · Contact Form"}
+                <span className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#D7192D]">
+                  {getSourceMeta(selectedBuyerQuery.source).modalSubtitle}
                 </span>
                 <h2 className="mt-1 font-display text-2xl font-semibold text-white">
                   {selectedBuyerQuery.motorcycle_label}
