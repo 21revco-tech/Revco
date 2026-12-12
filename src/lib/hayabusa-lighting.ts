@@ -143,20 +143,7 @@ function buildScrollLightingKeyframes(t: ComponentTargets): LightingKeyframe[] {
       beamOpacity: 0.12,
       exposure: 0.98,
     },
-    // SCENE 4 — ENGINE & MECHANICAL VIEW (Focused beam on engine & chassis)
-    {
-      spotPos: [2.75, 2.45, 1.35],
-      spotTarget: t.engine,
-      spotIntensity: 12.4,
-      spotAngle: 0.34,
-      spotPenumbra: 0.74,
-      fillIntensity: 0.52,
-      rimIntensity: 1.04,
-      hemiIntensity: 0.34,
-      beamOpacity: 0.125,
-      exposure: 0.99,
-    },
-    // SCENE 5 — REAR THREE-QUARTER VIEW (Tracks exhaust, tail & full showroom presence)
+    // SCENE 4 — REAR THREE-QUARTER VIEW (Tracks exhaust, tail & full showroom presence)
     {
       spotPos: [2.35, 3.65, -2.15],
       spotTarget: t.exhaustRear,
@@ -463,13 +450,13 @@ export class HayabusaLightingController {
       attachSpot: boolean;
       maxSpot: number;
     }> = [
-      { deg: 25, target: [0.0, 0.56, 0.75], attachSpot: true, maxSpot: 2.8 }, // Front-right -> Front fairing/wheel
-      { deg: 85, target: [0.1, 0.78, 0.15], attachSpot: true, maxSpot: 2.6 }, // Right side -> Tank & side fairing
-      { deg: 145, target: [0.05, 0.52, -0.65], attachSpot: false, maxSpot: 0 }, // Rear-right -> Exhaust/tail
-      { deg: -155, target: [-0.05, 0.56, -0.55], attachSpot: true, maxSpot: 2.5 }, // Rear-left -> Rear/rim
-      { deg: -95, target: [-0.08, 0.65, 0.08], attachSpot: false, maxSpot: 0 }, // Left side -> Engine/tank
-      { deg: -35, target: [-0.04, 0.72, 0.68], attachSpot: false, maxSpot: 0 }, // Front-left -> Headlight/windscreen
-    ];
+        { deg: 25, target: [0.0, 0.56, 0.75], attachSpot: true, maxSpot: 2.8 }, // Front-right -> Front fairing/wheel
+        { deg: 85, target: [0.1, 0.78, 0.15], attachSpot: true, maxSpot: 2.6 }, // Right side -> Tank & side fairing
+        { deg: 145, target: [0.05, 0.52, -0.65], attachSpot: false, maxSpot: 0 }, // Rear-right -> Exhaust/tail
+        { deg: -155, target: [-0.05, 0.56, -0.55], attachSpot: true, maxSpot: 2.5 }, // Rear-left -> Rear/rim
+        { deg: -95, target: [-0.08, 0.65, 0.08], attachSpot: false, maxSpot: 0 }, // Left side -> Engine/tank
+        { deg: -35, target: [-0.04, 0.72, 0.68], attachSpot: false, maxSpot: 0 }, // Front-left -> Headlight/windscreen
+      ];
 
     const plinthEdgeR = 1.615;
 
@@ -534,12 +521,12 @@ export class HayabusaLightingController {
       ampX: number;
       ampY: number;
     }> = this.isMobile
-      ? [
+        ? [
           { pos: [0.2, 1.85, -1.6], scale: [3.2, 1.9], opacity: 0.065, speed: 0.28, ampX: 0.14, ampY: 0.05 },
           { pos: [-0.8, 1.55, -1.2], scale: [2.6, 1.6], opacity: 0.055, speed: 0.22, ampX: 0.12, ampY: 0.04 },
           { pos: [0.9, 1.35, -0.9], scale: [2.4, 1.5], opacity: 0.05, speed: 0.25, ampX: 0.12, ampY: 0.04 },
         ]
-      : [
+        : [
           { pos: [0.15, 2.05, -1.75], scale: [3.8, 2.2], opacity: 0.075, speed: 0.26, ampX: 0.18, ampY: 0.06 },
           { pos: [-0.85, 1.75, -1.45], scale: [3.0, 1.8], opacity: 0.065, speed: 0.22, ampX: 0.16, ampY: 0.05 },
           { pos: [1.05, 1.65, -1.25], scale: [2.8, 1.7], opacity: 0.06, speed: 0.24, ampX: 0.14, ampY: 0.05 },

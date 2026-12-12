@@ -110,10 +110,10 @@ export const CAMERA_PRESETS: Record<
 };
 
 /**
- * 5 Scroll-synchronized cinematic keyframes:
+ * 4 Scroll-synchronized cinematic keyframes:
  * Scene 01 frames the revolving Hayabusa centrally in the hero background with the full
- * crimson-ringed plinth visible behind the centered headline. Scenes 02–05 smoothly glide
- * through front, side, close-up engineering, and rear three-quarter views before flowing
+ * crimson-ringed plinth visible behind the centered headline. Scenes 02–04 smoothly glide
+ * through front, side, and rear three-quarter views before flowing
  * into The REVCO Philosophy.
  */
 export const SCROLL_SCENE_KEYFRAMES: CameraKeyframe[] = [
@@ -150,18 +150,7 @@ export const SCROLL_SCENE_KEYFRAMES: CameraKeyframe[] = [
     redRimIntensity: 0.9,
     exposure: 1.14,
   },
-  // SCENE 04 — ENGINEERING DETAILS (Built beyond expectations.)
-  {
-    azimuthDeg: 64,
-    elevationDeg: 6.5,
-    radius: 2.9,
-    target: [0.04, 0.45, 0.22],
-    fov: 30,
-    keyLightIntensity: 2.65,
-    redRimIntensity: 1.25,
-    exposure: 1.16,
-  },
-  // SCENE 05 — REAR THREE-QUARTER SHOWROOM (From one rider to the next.)
+  // SCENE 04 — REAR THREE-QUARTER SHOWROOM (From one rider to the next.)
   {
     azimuthDeg: 136,
     elevationDeg: 13,
