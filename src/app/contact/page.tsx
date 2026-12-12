@@ -1,6 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
-import { ExternalLink, Globe, Instagram, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { ExternalLink, Instagram, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { buildWhatsAppLink, REVCO_BRAND } from "@/lib/constants";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
@@ -66,7 +66,7 @@ export default function ContactPage() {
 
                     <a
                       href={buildWhatsAppLink(
-                        "Hello REVCO team, I am contacting you via www.revco.in."
+                        "Hello REVCO team, I would like to connect with your superbike concierge."
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -106,21 +106,6 @@ export default function ContactPage() {
                       </span>
                       <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#A5A5A5]">
                         Instagram
-                      </span>
-                    </a>
-
-                    <a
-                      href={REVCO_BRAND.websiteUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-between border border-[#A5A5A5]/25 px-5 py-4 transition-colors hover:border-white"
-                    >
-                      <span className="flex items-center gap-3 text-sm">
-                        <Globe className="h-4 w-4 text-[#A5A5A5]" />
-                        <span>{REVCO_BRAND.website}</span>
-                      </span>
-                      <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#A5A5A5]">
-                        Web
                       </span>
                     </a>
                   </div>

@@ -110,11 +110,10 @@ export const CAMERA_PRESETS: Record<
 };
 
 /**
- * 4 Scroll-synchronized cinematic keyframes:
+ * 3 Scroll-synchronized cinematic keyframes:
  * Scene 01 frames the revolving Hayabusa centrally in the hero background with the full
- * crimson-ringed plinth visible behind the centered headline. Scenes 02–04 smoothly glide
- * through front, side, and rear three-quarter views before flowing
- * into The REVCO Philosophy.
+ * crimson-ringed plinth visible behind the centered headline. Scenes 02–03 smoothly glide
+ * through front and rear three-quarter views before flowing into The REVCO Philosophy.
  */
 export const SCROLL_SCENE_KEYFRAMES: CameraKeyframe[] = [
   // SCENE 01 — HERO (Centered showroom showcase behind headline, full circular plinth visible)
@@ -128,7 +127,7 @@ export const SCROLL_SCENE_KEYFRAMES: CameraKeyframe[] = [
     redRimIntensity: 0.95,
     exposure: 1.1,
   },
-  // SCENE 02 — FRONT THREE-QUARTER / AERO (Superbikes. Ready for a second story.)
+  // SCENE 02 — FRONT THREE-QUARTER / AERO (Serious machines. Honest deals.)
   {
     azimuthDeg: 14,
     elevationDeg: 10.5,
@@ -139,18 +138,7 @@ export const SCROLL_SCENE_KEYFRAMES: CameraKeyframe[] = [
     redRimIntensity: 1.15,
     exposure: 1.14,
   },
-  // SCENE 03 — SIDE PROFILE (Serious machines. Honest deals.)
-  {
-    azimuthDeg: 88,
-    elevationDeg: 10,
-    radius: 4.55,
-    target: [0, 0.46, 0],
-    fov: 32,
-    keyLightIntensity: 2.45,
-    redRimIntensity: 0.9,
-    exposure: 1.14,
-  },
-  // SCENE 04 — REAR THREE-QUARTER SHOWROOM (From one rider to the next.)
+  // SCENE 03 — REAR THREE-QUARTER SHOWROOM (From one rider to the next.)
   {
     azimuthDeg: 136,
     elevationDeg: 13,

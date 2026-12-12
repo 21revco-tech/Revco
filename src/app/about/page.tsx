@@ -57,7 +57,7 @@ export default function AboutPage() {
               <RevcoMonogram variant="dark" className="h-7 w-auto" />
               <span className="h-5 w-[1px] bg-[#0A0A0A]/25" />
               <span className="font-mono text-xs uppercase tracking-[0.26em] text-[#242424]">
-                {REVCO_BRAND.website}
+                Private Superbike Concierge
               </span>
             </div>
           </div>

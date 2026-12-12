@@ -130,20 +130,7 @@ function buildScrollLightingKeyframes(t: ComponentTargets): LightingKeyframe[] {
       beamOpacity: 0.13,
       exposure: 0.98,
     },
-    // SCENE 3 — SIDE VIEW (Tracks fuel tank & side fairing)
-    {
-      spotPos: [3.25, 3.55, 0.75],
-      spotTarget: t.fuelTank,
-      spotIntensity: 11.6,
-      spotAngle: 0.46,
-      spotPenumbra: 0.82,
-      fillIntensity: 0.6,
-      rimIntensity: 0.94,
-      hemiIntensity: 0.36,
-      beamOpacity: 0.12,
-      exposure: 0.98,
-    },
-    // SCENE 4 — REAR THREE-QUARTER VIEW (Tracks exhaust, tail & full showroom presence)
+    // SCENE 3 — REAR THREE-QUARTER VIEW (Tracks exhaust, tail & full showroom presence)
     {
       spotPos: [2.35, 3.65, -2.15],
       spotTarget: t.exhaustRear,

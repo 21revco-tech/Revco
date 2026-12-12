@@ -26,9 +26,9 @@ export interface HayabusaScene {
 }
 
 /**
- * 4-scene storytelling choreography synchronized with the persistent revolving
+ * 3-scene storytelling choreography synchronized with the persistent revolving
  * 3D Suzuki Hayabusa GSX1300R (centrally framed behind the hero headline, then
- * smoothly gliding right for Scenes 02–04), flowing directly into The REVCO Philosophy.
+ * smoothly gliding right for Scenes 02–03), flowing directly into The REVCO Philosophy.
  */
 export const HAYABUSA_SCENES: HayabusaScene[] = [
   {
@@ -36,11 +36,6 @@ export const HAYABUSA_SCENES: HayabusaScene[] = [
     headlineLines: ["SUPERBIKES, READY", "FOR A SECOND STORY."],
     body: "Pre-owned superbikes, handpicked for condition and character",
     isHero: true,
-  },
-  {
-    id: "scene-precision",
-    headlineLines: ["POWER MEETS", "PRECISION."],
-    body: "A perfect balance of engineering, provenance, and performance.",
   },
   {
     id: "scene-honest-deals",

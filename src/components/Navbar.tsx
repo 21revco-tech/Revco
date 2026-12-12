@@ -200,7 +200,7 @@ export function Navbar({ darkHero = true }: { darkHero?: boolean }) {
               </div>
               <div className="flex items-center justify-between">
                 <span className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#A5A5A5]">
-                  {REVCO_BRAND.website}
+                  {REVCO_BRAND.email}
                 </span>
                 <RevcoMonogram variant="light" className="h-4 w-auto opacity-85" />
               </div>

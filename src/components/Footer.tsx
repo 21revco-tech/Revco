@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { Box, Globe, Instagram, Mail, Phone, Shield } from "lucide-react";
+import { Box, Instagram, Mail, Phone, Shield } from "lucide-react";
 import { REVCO_BRAND } from "@/lib/constants";
 import { RevcoLogo, RevcoMonogram } from "./RevcoLogo";
 
@@ -64,15 +64,6 @@ export function Footer() {
               Direct Concierge
             </p>
             <div className="mt-5 space-y-4 text-sm text-[#E5E5E7]">
-              <a
-                href={REVCO_BRAND.websiteUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-3 transition-colors hover:text-white"
-              >
-                <Globe className="h-4 w-4 text-[#A5A5A5]" />
-                <span>{REVCO_BRAND.website}</span>
-              </a>
               <a
                 href={`mailto:${REVCO_BRAND.email}`}
                 className="flex items-center gap-3 transition-colors hover:text-white"

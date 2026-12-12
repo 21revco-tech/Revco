@@ -5,7 +5,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
   FileText,
-  Globe,
   Instagram,
   Mail,
   MessageCircle,
@@ -208,29 +207,14 @@ export function SellPageClient() {
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-between bg-white px-5 py-4 text-[#111111] transition-colors hover:bg-[#E31837] hover:text-white"
+                  className="flex items-center justify-between bg-white px-5 py-4 text-[#111111] transition-colors hover:bg-[#D7192D] hover:text-white sm:col-span-2"
                 >
                   <span className="flex items-center gap-3 font-mono text-xs font-semibold uppercase tracking-[0.2em]">
-                    <MessageCircle className="h-4 w-4 text-[#E31837]" />
+                    <MessageCircle className="h-4 w-4 text-[#D7192D]" />
                     <span>Chat on WhatsApp</span>
                   </span>
                   <span className="font-mono text-[10px] uppercase tracking-[0.2em]">
                     WhatsApp
-                  </span>
-                </a>
-
-                <a
-                  href={REVCO_BRAND.websiteUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-between border border-[#A5A5A5]/25 bg-[#111111] px-5 py-4 transition-colors hover:border-white"
-                >
-                  <span className="flex items-center gap-3 text-sm text-white">
-                    <Globe className="h-4 w-4 text-[#A5A5A5]" />
-                    <span>{REVCO_BRAND.website}</span>
-                  </span>
-                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#A5A5A5]">
-                    Website
                   </span>
                 </a>
               </div>
